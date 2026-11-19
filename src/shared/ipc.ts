@@ -1,0 +1,120 @@
+/** Types partagés entre le processus principal et l'interface. */
+
+export interface Settings {
+  /** Mémoire maximale allouée au jeu, en Mo. */
+  memoryMb: number
+  jvmArgs: string
+  width: number
+  height: number
+  fullscreen: boolean
+  /** Connexion automatique au serveur au lancement. */
+  autoConnect: boolean
+  /** Comportement du launcher quand le jeu démarre. */
+  onLaunch: 'hide' | 'minimize' | 'keep'
+  /** Chemin d'un Java personnalisé (vide = Java fourni automatiquement). */
+  javaPath: string
+}
+
+export interface AccountInfo {
+  uuid: string
+  name: string
+  type: 'microsoft' | 'offline'
+}
+
+export type PlayPhase = 'version' | 'java' | 'game' | 'loader' | 'modpack' | 'done'
+
+export interface PlayProgress {
+  phase: PlayPhase
+  label: string
+  done?: number
+  total?: number
+  bytes?: number
+  totalBytes?: number
+}
+
+export type GameState =
+  | { status: 'idle' }
+  | { status: 'preparing'; progress: PlayProgress }
+  | { status: 'running'; startedAt: number }
+  | { status: 'error'; message: string }
+
+export interface NewsItem {
+  title: string
+  date?: string
+  body: string
+  image?: string
+  url?: string
+}
+
+export interface ServerInfo {
+  online: boolean
+  players?: number
+  maxPlayers?: number
+  motd?: string
+  version?: string
+  latencyMs?: number
+}
+
+export interface ModpackInfo {
+  version: string
+  minecraft: string
+  loader: string
+  server?: { name?: string; address: string; port?: number }
+  recommendedMemoryMb?: number
+}
+
+export interface AppInfo {
+  name: string
+  version: string
+  platform: string
+  totalMemoryMb: number
+  devOfflineAllowed: boolean
+  microsoftConfigured: boolean
+  links: Record<string, string>
+}
+
+export type UpdateState =
+  | { status: 'none' }
+  | { status: 'available'; version: string }
+  | { status: 'downloading'; percent: number }
+  | { status: 'ready'; version: string }
+
+/** API exposée à l'interface par le script de preload (window.launcher). */
+export interface LauncherApi {
+  app: {
+    info(): Promise<AppInfo>
+    minimize(): void
+    close(): void
+    openExternal(url: string): void
+    openGameFolder(): void
+  }
+  auth: {
+    current(): Promise<AccountInfo | null>
+    loginMicrosoft(): Promise<AccountInfo>
+    loginOffline(name: string): Promise<AccountInfo>
+    logout(): Promise<void>
+  }
+  settings: {
+    get(): Promise<Settings>
+    set(patch: Partial<Settings>): Promise<Settings>
+  }
+  game: {
+    modpack(): Promise<ModpackInfo | null>
+    play(options?: { repair?: boolean }): Promise<void>
+    kill(): void
+    state(): Promise<GameState>
+    logs(): Promise<string[]>
+    onState(cb: (s: GameState) => void): () => void
+    onLog(cb: (line: string) => void): () => void
+  }
+  server: {
+    status(): Promise<ServerInfo>
+  }
+  news: {
+    list(): Promise<NewsItem[]>
+  }
+  updates: {
+    onState(cb: (s: UpdateState) => void): () => void
+    install(): void
+  }
+}
