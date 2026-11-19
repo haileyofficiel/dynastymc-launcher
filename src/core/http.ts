@@ -17,7 +17,7 @@ export function setFetch(fn: FetchFn): void {
   fetchImpl = fn
 }
 
-export const USER_AGENT = 'DynastyMC-Launcher'
+export const USER_AGENT = 'BuildevStudios-Launcher'
 
 export class HttpError extends Error {
   constructor(

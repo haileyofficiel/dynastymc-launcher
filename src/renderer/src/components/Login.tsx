@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import type { AccountInfo, AppInfo } from '../../../shared/ipc'
-import logo from '../assets/logo.svg'
+import wordmark from '../assets/buildev-wordmark.png'
 import { errorMessage } from '../util'
 
 interface Props {
@@ -33,9 +33,10 @@ export default function Login({ info, onLogin }: Props) {
   return (
     <main className="login">
       <div className="login-card">
-        <img className="login-logo" src={logo} alt="" />
-        <h1>{info.name}</h1>
-        <p className="muted">Connecte-toi avec le compte Microsoft qui possède Minecraft : Java Edition.</p>
+        <img className="login-wordmark" src={wordmark} alt={info.name} />
+        <p className="muted">
+          Connecte-toi avec le compte Microsoft qui possède Minecraft : Java Edition pour rejoindre les serveurs du studio.
+        </p>
 
         <button className="btn btn-microsoft" disabled={busy} onClick={() => run(() => window.launcher.auth.loginMicrosoft())}>
           <svg viewBox="0 0 21 21" aria-hidden="true">

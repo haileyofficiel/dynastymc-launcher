@@ -13,6 +13,8 @@ export interface Settings {
   onLaunch: 'hide' | 'minimize' | 'keep'
   /** Chemin d'un Java personnalisé (vide = Java fourni automatiquement). */
   javaPath: string
+  /** Dernier serveur sélectionné. */
+  selectedServer: string
 }
 
 export interface AccountInfo {
@@ -34,9 +36,20 @@ export interface PlayProgress {
 
 export type GameState =
   | { status: 'idle' }
-  | { status: 'preparing'; progress: PlayProgress }
-  | { status: 'running'; startedAt: number }
-  | { status: 'error'; message: string }
+  | { status: 'preparing'; serverId: string; progress: PlayProgress }
+  | { status: 'running'; serverId: string; startedAt: number }
+  | { status: 'error'; serverId: string; message: string }
+
+/** Serveur du studio, tel qu'affiché dans le launcher. */
+export interface ServerSummary {
+  id: string
+  name: string
+  description?: string
+  icon?: string
+  background?: string
+  color?: string
+  links?: { website?: string; discord?: string }
+}
 
 export interface NewsItem {
   title: string
@@ -86,7 +99,10 @@ export interface LauncherApi {
     minimize(): void
     close(): void
     openExternal(url: string): void
-    openGameFolder(): void
+    openGameFolder(serverId: string): void
+  }
+  servers: {
+    list(): Promise<ServerSummary[]>
   }
   auth: {
     current(): Promise<AccountInfo | null>
@@ -99,8 +115,8 @@ export interface LauncherApi {
     set(patch: Partial<Settings>): Promise<Settings>
   }
   game: {
-    modpack(): Promise<ModpackInfo | null>
-    play(options?: { repair?: boolean }): Promise<void>
+    modpack(serverId: string): Promise<ModpackInfo | null>
+    play(serverId: string, options?: { repair?: boolean }): Promise<void>
     kill(): void
     state(): Promise<GameState>
     logs(): Promise<string[]>
@@ -108,10 +124,10 @@ export interface LauncherApi {
     onLog(cb: (line: string) => void): () => void
   }
   server: {
-    status(): Promise<ServerInfo>
+    status(serverId: string): Promise<ServerInfo>
   }
   news: {
-    list(): Promise<NewsItem[]>
+    list(serverId: string): Promise<NewsItem[]>
   }
   updates: {
     onState(cb: (s: UpdateState) => void): () => void

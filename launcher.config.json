@@ -1,11 +1,10 @@
 {
-  "name": "DynastyMC",
-  "dataFolderName": "dynastymc",
-  "modpackManifestUrl": "https://raw.githubusercontent.com/haileyofficiel/dynastymc-launcher/main/modpack/manifest.json",
-  "newsUrl": "https://raw.githubusercontent.com/haileyofficiel/dynastymc-launcher/main/modpack/news.json",
+  "name": "Buildev Studios",
+  "dataFolderName": "buildevstudios",
+  "serversUrl": "https://raw.githubusercontent.com/haileyofficiel/dynastymc-launcher/main/servers/servers.json",
   "microsoftClientId": "REMPLACER_PAR_TON_CLIENT_ID_AZURE",
   "links": {
-    "website": "https://dynastymc.fr",
-    "discord": "https://discord.gg/"
+    "website": "",
+    "discord": ""
   }
 }

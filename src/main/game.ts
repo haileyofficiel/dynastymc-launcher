@@ -1,14 +1,12 @@
 import { app, type BrowserWindow } from 'electron'
 import type { ChildProcess } from 'node:child_process'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
 import { prepareGame } from '../core/install'
 import { launchGame, redactArgs, buildLaunchArgs, splitArgs, type LaunchOptions } from '../core/launch'
-import { fetchModpackManifest, validateManifest, type ModpackManifest } from '../core/modpack'
 import { gamePaths } from '../core/paths'
 import type { GameState, ModpackInfo } from '../shared/ipc'
 import { gameAccount } from './accounts'
 import { config, dataRoot } from './config'
+import { getServer, loadManifest } from './servers'
 import { getSettings } from './settings'
 
 type Emit = { state(s: GameState): void; log(line: string): void }
@@ -42,33 +40,13 @@ export function recentLogs(): string[] {
   return [...logBuffer]
 }
 
-const paths = () => gamePaths(dataRoot())
-const cachedManifest = () => join(paths().root, 'modpack.json')
-
-/**
- * Récupère le manifeste du modpack. Si le site est injoignable, on réutilise
- * la dernière copie téléchargée pour que les joueurs puissent quand même jouer.
- */
-export async function loadManifest(): Promise<ModpackManifest> {
-  try {
-    const manifest = await fetchModpackManifest(config.modpackManifestUrl)
-    await mkdir(paths().root, { recursive: true })
-    await writeFile(cachedManifest(), JSON.stringify(manifest, null, 2))
-    return manifest
-  } catch (err) {
-    try {
-      const manifest = validateManifest(JSON.parse(await readFile(cachedManifest(), 'utf8')))
-      log(`[Launcher] Modpack injoignable, utilisation de la copie locale (${(err as Error).message})`)
-      return manifest
-    } catch {
-      throw new Error(`Impossible de récupérer le modpack : ${(err as Error).message}`)
-    }
-  }
+export function instancePaths(serverId: string) {
+  return gamePaths(dataRoot(), serverId)
 }
 
-export async function modpackInfo(): Promise<ModpackInfo | null> {
+export async function modpackInfo(serverId: string): Promise<ModpackInfo | null> {
   try {
-    const m = await loadManifest()
+    const m = await loadManifest(await getServer(serverId))
     return {
       version: m.version,
       minecraft: m.minecraft,
@@ -81,22 +59,23 @@ export async function modpackInfo(): Promise<ModpackInfo | null> {
   }
 }
 
-export async function play(win: BrowserWindow | null, opts: { repair?: boolean } = {}): Promise<void> {
+export async function play(win: BrowserWindow | null, serverId: string, opts: { repair?: boolean } = {}): Promise<void> {
   if (state.status === 'preparing' || state.status === 'running') return
   abort = new AbortController()
   try {
-    setState({ status: 'preparing', progress: { phase: 'version', label: 'Connexion…' } })
+    setState({ status: 'preparing', serverId, progress: { phase: 'version', label: 'Connexion…' } })
     const account = await gameAccount()
-    const manifest = await loadManifest()
+    const server = await getServer(serverId)
+    const manifest = await loadManifest(server, (reason) => log(`[Launcher] ${server.name} : ${reason}`))
     const settings = getSettings()
-    const p = paths()
+    const p = instancePaths(server.id)
 
     const prepared = await prepareGame(p, manifest, {
       verify: opts.repair ? 'hash' : 'size',
       signal: abort.signal,
       javaOverride: settings.javaPath || undefined,
       onLog: (l) => log(`[Installeur] ${l}`),
-      onProgress: (progress) => setState({ status: 'preparing', progress })
+      onProgress: (progress) => setState({ status: 'preparing', serverId, progress })
     })
 
     const launch: LaunchOptions = {
@@ -113,15 +92,15 @@ export async function play(win: BrowserWindow | null, opts: { repair?: boolean }
       extraJvmArgs: [...(manifest.jvmArgs ?? []), ...splitArgs(settings.jvmArgs)],
       resolution: { width: settings.width, height: settings.height, fullscreen: settings.fullscreen },
       server: settings.autoConnect && manifest.server ? manifest.server : undefined,
-      launcherName: config.name,
+      launcherName: config.name.replace(/\s+/g, ''),
       launcherVersion: app.getVersion()
     }
-    log(`[Launcher] Lancement de ${prepared.versionId} pour ${account.name}`)
+    log(`[Launcher] Lancement de ${server.name} (${prepared.versionId}) pour ${account.name}`)
     log(`[Launcher] ${prepared.java} ${redactArgs(buildLaunchArgs(launch), account.accessToken).join(' ')}`)
 
     child = await launchGame(launch)
     const startedAt = Date.now()
-    setState({ status: 'running', startedAt })
+    setState({ status: 'running', serverId, startedAt })
     const onData = (buf: Buffer) => buf.toString('utf8').split(/\r?\n/).forEach((l) => l && log(l))
     child.stdout?.on('data', onData)
     child.stderr?.on('data', onData)
@@ -131,7 +110,7 @@ export async function play(win: BrowserWindow | null, opts: { repair?: boolean }
 
     child.on('error', (err) => {
       log(`[Launcher] Impossible de démarrer Java : ${err.message}`)
-      setState({ status: 'error', message: `Impossible de démarrer Java : ${err.message}` })
+      setState({ status: 'error', serverId, message: `Impossible de démarrer Java : ${err.message}` })
       win?.show()
     })
     child.on('close', (code) => {
@@ -140,7 +119,11 @@ export async function play(win: BrowserWindow | null, opts: { repair?: boolean }
       win?.show()
       // Un arrêt rapide avec un code d'erreur est presque toujours un crash au démarrage.
       if (code && code !== 0 && Date.now() - startedAt < 5 * 60 * 1000) {
-        setState({ status: 'error', message: `Le jeu s'est arrêté de façon inattendue (code ${code}). Consulte la console pour les détails.` })
+        setState({
+          status: 'error',
+          serverId,
+          message: `Le jeu s'est arrêté de façon inattendue (code ${code}). Consulte la console pour les détails.`
+        })
       } else {
         setState({ status: 'idle' })
       }
@@ -148,7 +131,7 @@ export async function play(win: BrowserWindow | null, opts: { repair?: boolean }
   } catch (err) {
     const message = abort?.signal.aborted ? 'Lancement annulé.' : (err as Error).message
     log(`[Launcher] Erreur : ${message}`)
-    setState({ status: 'error', message })
+    setState({ status: 'error', serverId, message })
   } finally {
     abort = null
   }

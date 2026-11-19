@@ -16,7 +16,7 @@ export default function App() {
   if (!info || account === undefined) {
     return (
       <div className="app">
-        <TitleBar name="DynastyMC" />
+        <TitleBar name="Buildev Studios" />
         <div className="splash">
           <div className="spinner" />
         </div>
@@ -27,11 +27,7 @@ export default function App() {
   return (
     <div className="app">
       <TitleBar name={info.name} />
-      {account ? (
-        <Main info={info} account={account} onLogout={() => setAccount(null)} />
-      ) : (
-        <Login info={info} onLogin={setAccount} />
-      )}
+      {account ? <Main info={info} account={account} onLogout={() => setAccount(null)} /> : <Login info={info} onLogin={setAccount} />}
     </div>
   )
 }

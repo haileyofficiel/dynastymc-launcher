@@ -92,7 +92,7 @@ export function buildLaunchArgs(opts: LaunchOptions): string[] {
     library_directory: opts.librariesDir,
     classpath_separator: delimiter,
     classpath: opts.classpath.join(delimiter),
-    launcher_name: opts.launcherName ?? 'DynastyMC',
+    launcher_name: opts.launcherName ?? 'BuildevStudios',
     launcher_version: opts.launcherVersion ?? '1.0.0',
     resolution_width: String(opts.resolution?.width ?? 854),
     resolution_height: String(opts.resolution?.height ?? 480),

@@ -22,7 +22,8 @@ function defaults(): Settings {
     fullscreen: false,
     autoConnect: true,
     onLaunch: 'hide',
-    javaPath: ''
+    javaPath: '',
+    selectedServer: ''
   }
 }
 

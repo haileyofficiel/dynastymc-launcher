@@ -2,8 +2,8 @@ import { isAbsolute, join, relative, resolve } from 'node:path'
 
 /**
  * Organisation du dossier du launcher :
- *   <root>/versions, libraries, assets, runtime  → fichiers partagés du jeu
- *   <root>/game                                  → dossier de jeu (mods, config, saves…)
+ *   <root>/versions, libraries, assets, runtime  → fichiers du jeu partagés entre les serveurs
+ *   <root>/instances/<serveur>                   → dossier de jeu d'un serveur (mods, config, saves…)
  */
 export interface GamePaths {
   root: string
@@ -15,7 +15,8 @@ export interface GamePaths {
   game: string
 }
 
-export function gamePaths(root: string): GamePaths {
+export function gamePaths(root: string, instance = 'default'): GamePaths {
+  if (!/^[a-z0-9][a-z0-9_-]{0,39}$/.test(instance)) throw new Error(`Identifiant d'instance invalide : ${instance}`)
   return {
     root,
     versions: join(root, 'versions'),
@@ -23,7 +24,7 @@ export function gamePaths(root: string): GamePaths {
     assets: join(root, 'assets'),
     runtime: join(root, 'runtime'),
     natives: join(root, 'natives'),
-    game: join(root, 'game')
+    game: join(root, 'instances', instance)
   }
 }
 

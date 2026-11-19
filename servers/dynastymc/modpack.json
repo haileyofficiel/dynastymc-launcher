@@ -1,0 +1,23 @@
+{
+  "version": "1.0.0",
+  "minecraft": "1.21.1",
+  "loader": {
+    "type": "neoforge",
+    "version": "21.1.267"
+  },
+  "server": {
+    "name": "DynastyMC",
+    "address": "play.dynastymc.fr",
+    "port": 25565
+  },
+  "recommendedMemoryMb": 6144,
+  "managedDirs": [
+    "mods"
+  ],
+  "keepExisting": [
+    "options.txt",
+    "config"
+  ],
+  "baseUrl": "https://raw.githubusercontent.com/haileyofficiel/dynastymc-launcher/main/servers/dynastymc/files",
+  "remote": []
+}

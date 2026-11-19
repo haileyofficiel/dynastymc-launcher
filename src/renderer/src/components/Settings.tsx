@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react'
-import type { AccountInfo, AppInfo, ModpackInfo, Settings } from '../../../shared/ipc'
+import type { AccountInfo, AppInfo, ModpackInfo, ServerSummary, Settings } from '../../../shared/ipc'
 
 interface Props {
   info: AppInfo
   account: AccountInfo
+  /** Serveur sélectionné (pour le dossier du jeu et la réparation). */
+  server: ServerSummary | null
   modpack: ModpackInfo | null | undefined
   busy: boolean
   onLogout: () => void
 }
 
-export default function SettingsPage({ info, account, modpack, busy, onLogout }: Props) {
+export default function SettingsPage({ info, account, server, modpack, busy, onLogout }: Props) {
   const [settings, setSettings] = useState<Settings | null>(null)
   const [saved, setSaved] = useState(false)
 
@@ -59,7 +61,7 @@ export default function SettingsPage({ info, account, modpack, busy, onLogout }:
           {modpack?.recommendedMemoryMb && (
             <>
               {' '}
-              Recommandé pour ce modpack : <strong>{(modpack.recommendedMemoryMb / 1024).toFixed(1)} Go</strong>.{' '}
+              Recommandé pour {server?.name ?? 'ce modpack'} : <strong>{(modpack.recommendedMemoryMb / 1024).toFixed(1)} Go</strong>.{' '}
               {settings.memoryMb !== modpack.recommendedMemoryMb && modpack.recommendedMemoryMb <= maxMemory && (
                 <button className="link" onClick={() => update({ memoryMb: modpack.recommendedMemoryMb })}>
                   Appliquer
@@ -134,15 +136,22 @@ export default function SettingsPage({ info, account, modpack, busy, onLogout }:
             onBlur={() => update({ javaPath: settings.javaPath })}
           />
         </label>
-        <div className="button-row">
-          <button className="btn btn-ghost" onClick={() => window.launcher.app.openGameFolder()}>
-            Ouvrir le dossier du jeu
-          </button>
-          <button className="btn btn-ghost" disabled={busy} onClick={() => window.launcher.game.play({ repair: true })}>
-            Vérifier et réparer les fichiers
-          </button>
-        </div>
       </section>
+
+      {server && (
+        <section className="card">
+          <h3>{server.name}</h3>
+          <p className="muted">Chaque serveur a son propre dossier de jeu : mondes, captures d'écran et réglages restent séparés.</p>
+          <div className="button-row">
+            <button className="btn btn-ghost" onClick={() => window.launcher.app.openGameFolder(server.id)}>
+              Ouvrir le dossier du jeu
+            </button>
+            <button className="btn btn-ghost" disabled={busy} onClick={() => window.launcher.game.play(server.id, { repair: true })}>
+              Vérifier et réparer les fichiers
+            </button>
+          </div>
+        </section>
+      )}
 
       <section className="card">
         <h3>Compte</h3>

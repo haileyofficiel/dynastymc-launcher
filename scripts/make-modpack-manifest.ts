@@ -1,10 +1,11 @@
 /**
- * Génère modpack/manifest.json à partir de modpack/modpack.json et du dossier modpack/files.
+ * Génère servers/<serveur>/manifest.json à partir de servers/<serveur>/modpack.json
+ * et du dossier servers/<serveur>/files.
  *
- *   npm run modpack
- *   npm run modpack -- --config modpack/modpack.json --out modpack/manifest.json
+ *   npm run modpack -- dynastymc
+ *   npm run modpack -- --config chemin/vers/modpack.json --out chemin/vers/manifest.json
  *
- * - Les fichiers de modpack/files/ sont publiés à l'adresse « baseUrl/<chemin> » (à toi de les
+ * - Les fichiers de servers/<serveur>/files/ sont publiés à l'adresse « baseUrl/<chemin> » (à toi de les
  *   envoyer sur ton hébergement : GitHub Releases, site web, CDN…).
  * - Les fichiers listés dans « remote » restent hébergés ailleurs (Modrinth, CurseForge…) :
  *   le script les télécharge une fois pour calculer leur SHA1 et leur taille.
@@ -27,9 +28,10 @@ interface ModpackConfig extends Omit<ModpackManifest, 'files'> {
   keepExisting?: string[]
 }
 
-const { values } = parseArgs({
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
   options: {
-    config: { type: 'string', default: 'modpack/modpack.json' },
+    config: { type: 'string' },
     out: { type: 'string' }
   }
 })
@@ -52,7 +54,10 @@ async function walk(dir: string): Promise<string[]> {
 }
 
 async function main() {
-  const configPath = resolve(values.config!)
+  const server = positionals[0]
+  if (!values.config && !server) throw new Error('Indique le serveur : npm run modpack -- dynastymc')
+  if (server && !/^[a-z0-9][a-z0-9_-]{0,39}$/.test(server)) throw new Error(`Identifiant de serveur invalide : ${server}`)
+  const configPath = resolve(values.config ?? join('servers', server, 'modpack.json'))
   const cfg = JSON.parse(await readFile(configPath, 'utf8')) as ModpackConfig
   const root = dirname(configPath)
   const filesDir = resolve(root, cfg.filesDir ?? 'files')

@@ -1,10 +1,13 @@
-# DynastyMC Launcher
+# Buildev Studios Launcher
 
-Launcher Minecraft du serveur **DynastyMC**. Il installe automatiquement le jeu, Java, le mod loader
-et le modpack du serveur, puis connecte directement le joueur au serveur.
+Launcher Minecraft de **Buildev Studios**. Le joueur choisit un serveur du studio (DynastyMC,
+et les suivants), et le launcher installe automatiquement le jeu, Java, le mod loader et le modpack
+de ce serveur, puis l'y connecte directement.
 
+- **Plusieurs serveurs** : chaque serveur a sa page, sa couleur, son modpack, ses actualités et son propre
+  dossier de jeu. Ajouter un serveur ne demande **pas** de nouvelle version du launcher.
 - Connexion avec un **compte Microsoft** (vérifie que le joueur possède Minecraft Java Edition)
-- Installation automatique de **Java** (le même que le launcher officiel), rien à installer pour le joueur
+- Installation automatique de **Java**, rien à installer pour le joueur
 - **Fabric, Quilt, NeoForge et Forge (1.13+)**
 - **Synchronisation du modpack** : mods ajoutés, mis à jour ou supprimés à chaque lancement, vérification SHA1
 - Connexion automatique au serveur, statut du serveur (joueurs en ligne), actualités
@@ -31,18 +34,17 @@ Pour tester sans compte Microsoft, un **compte hors-ligne de développement** es
 que quand on lance le launcher depuis le code avec cette variable, jamais dans une version installée :
 
 ```bash
-DYNASTY_DEV_OFFLINE=1 npm run dev
+BUILDEV_DEV_OFFLINE=1 npm run dev
 ```
 
-> Sous Windows (PowerShell) : `$env:DYNASTY_DEV_OFFLINE=1; npm run dev`
+> Sous Windows (PowerShell) : `$env:BUILDEV_DEV_OFFLINE=1; npm run dev`
 
 Autres variables utiles en développement uniquement :
 
 | Variable | Rôle |
 | --- | --- |
-| `DYNASTY_MANIFEST_URL` | Utiliser un autre manifeste de modpack (ex. servi en local) |
-| `DYNASTY_NEWS_URL` | Utiliser un autre fichier d'actualités |
-| `DYNASTY_DATA_DIR` | Dossier où installer le jeu |
+| `BUILDEV_SERVERS_URL` | Utiliser une autre liste de serveurs (ex. servie en local) |
+| `BUILDEV_DATA_DIR` | Dossier où installer le jeu |
 
 ---
 
@@ -51,11 +53,10 @@ Autres variables utiles en développement uniquement :
 | Champ | Description |
 | --- | --- |
 | `name` | Nom affiché dans le launcher |
-| `dataFolderName` | Nom du dossier du jeu (`%APPDATA%\.dynastymc` sous Windows, `~/.dynastymc` sous Linux, `~/Library/Application Support/dynastymc` sous macOS) |
-| `modpackManifestUrl` | URL du manifeste du modpack (voir plus bas) |
-| `newsUrl` | URL du fichier d'actualités (JSON) |
+| `dataFolderName` | Nom du dossier du jeu (`%APPDATA%\.buildevstudios` sous Windows, `~/.buildevstudios` sous Linux, `~/Library/Application Support/buildevstudios` sous macOS) |
+| `serversUrl` | URL de la liste des serveurs (`servers/servers.json`) |
 | `microsoftClientId` | ID de l'application Azure pour la connexion Microsoft |
-| `links` | Liens Discord et site web affichés dans la barre latérale |
+| `links` | Site web et Discord du studio (affichés dans la barre latérale s'ils sont remplis, en `https://`) |
 
 ## Connexion Microsoft (obligatoire avant la mise en ligne)
 
@@ -63,25 +64,79 @@ Pour qu'un launcher tiers puisse connecter des joueurs, Mojang doit approuver to
 **Lance cette démarche tôt** : l'approbation peut prendre plusieurs jours.
 
 1. Va sur le [portail Azure](https://portal.azure.com) → **Microsoft Entra ID** → **Inscriptions d'applications** → **Nouvelle inscription**.
-   - Nom : `DynastyMC Launcher`
    - Types de comptes : **Comptes Microsoft personnels uniquement**
    - URI de redirection : plateforme **Client public/natif (mobile et bureau)**, valeur `https://login.live.com/oauth20_desktop.srf`
 2. Copie l'**ID d'application (client)** dans `microsoftClientId` de `launcher.config.json`.
 3. Dans **Authentification**, active **Autoriser les flux de clients publics**.
-4. Demande l'accès à l'API Minecraft avec le formulaire de Mojang : <https://aka.ms/mce-reviewappid>
-   (indique ton ID d'application). Tant que ce n'est pas approuvé, la connexion échoue après l'étape Microsoft.
+4. Demande l'accès à l'API Minecraft avec le formulaire de Mojang : <https://aka.ms/mce-reviewappid>.
+   Tant que ce n'est pas approuvé, la connexion échoue après l'étape Microsoft.
 
-Côté serveur, garde **`online-mode=true`** dans `server.properties` : seuls les joueurs connectés
+> Erreur « Property api.requestedAccessTokenVersion is invalid » en changeant le type de comptes :
+> dans **Manifeste**, mets `"requestedAccessTokenVersion": 2`, enregistre, puis recommence.
+
+Sur chaque serveur, garde **`online-mode=true`** dans `server.properties` : seuls les joueurs connectés
 avec un vrai compte pourront rejoindre.
 
 ---
 
-## Le modpack
+## Les serveurs
 
-Le launcher lit un **manifeste** (`modpack/manifest.json`) qui décrit la version du jeu, le mod loader
-et la liste des fichiers. Ne l'écris pas à la main : il est généré à partir de `modpack/modpack.json`.
+Tout se trouve dans le dossier `servers/` :
 
-### 1. Décrire le modpack : `modpack/modpack.json`
+```
+servers/
+  servers.json            Liste des serveurs affichés dans le launcher
+  dynastymc/
+    modpack.json          Description du modpack (à modifier)
+    manifest.json         Généré par « npm run modpack -- dynastymc »
+    news.json             Actualités du serveur
+    icon.png              Icône (256×256)
+    files/                Fichiers distribués (mods, config, options.txt…)
+```
+
+### `servers/servers.json`
+
+```json
+{
+  "servers": [
+    {
+      "id": "dynastymc",
+      "name": "DynastyMC",
+      "description": "Le serveur moddé de Buildev Studios.",
+      "manifestUrl": "https://…/servers/dynastymc/manifest.json",
+      "newsUrl": "https://…/servers/dynastymc/news.json",
+      "icon": "https://…/servers/dynastymc/icon.png",
+      "background": "https://…/servers/dynastymc/fond.jpg",
+      "color": "#e8b64c",
+      "links": { "website": "https://…", "discord": "https://discord.gg/…" }
+    }
+  ]
+}
+```
+
+| Champ | Description |
+| --- | --- |
+| `id` | Identifiant technique (minuscules, chiffres, `-`, `_`). Il donne le nom du dossier de jeu du serveur : **ne le change plus ensuite** |
+| `name`, `description` | Affichés sur la page du serveur |
+| `manifestUrl` | Manifeste du modpack du serveur |
+| `newsUrl` | (optionnel) Actualités du serveur |
+| `icon` | (optionnel) Icône carrée ; sinon l'initiale du serveur sur sa couleur |
+| `background` | (optionnel) Image de fond de la page du serveur |
+| `color` | (optionnel) Couleur d'accent `#rrggbb` (page du serveur et bouton « Jouer ») ; blanc par défaut |
+| `links` | (optionnel) Site et Discord du serveur, en `https://` |
+| `hidden` | (optionnel) `true` pour masquer le serveur sans le supprimer |
+
+### Ajouter un serveur
+
+1. Copie `servers/dynastymc/` vers `servers/<nouveau-serveur>/` et adapte `modpack.json`, `news.json`, `icon.png`.
+2. Génère son manifeste : `npm run modpack -- <nouveau-serveur>`.
+3. Ajoute une entrée dans `servers/servers.json`.
+4. Publie (push sur `main`). Le serveur apparaît dans tous les launchers au prochain démarrage.
+
+Les fichiers lourds du jeu (bibliothèques, assets, Java) sont partagés entre les serveurs ; chaque serveur
+a son propre dossier de jeu (`instances/<id>`), donc mondes, mods et réglages restent séparés.
+
+### Le modpack d'un serveur : `servers/<id>/modpack.json`
 
 ```json
 {
@@ -92,7 +147,7 @@ et la liste des fichiers. Ne l'écris pas à la main : il est généré à parti
   "recommendedMemoryMb": 6144,
   "managedDirs": ["mods"],
   "keepExisting": ["options.txt", "config"],
-  "baseUrl": "https://raw.githubusercontent.com/haileyofficiel/dynastymc-launcher/main/modpack/files",
+  "baseUrl": "https://raw.githubusercontent.com/haileyofficiel/dynastymc-launcher/main/servers/dynastymc/files",
   "remote": [
     { "path": "mods/jei.jar", "url": "https://cdn.modrinth.com/data/.../jei-1.21.1.jar" }
   ]
@@ -104,36 +159,27 @@ et la liste des fichiers. Ne l'écris pas à la main : il est généré à parti
 | `version` | Version du modpack (affichée dans le launcher) |
 | `minecraft` | Version de Minecraft |
 | `loader.type` | `vanilla`, `fabric`, `quilt`, `neoforge` ou `forge` |
-| `loader.version` | Version du loader (ex. `21.1.267` pour NeoForge, `0.17.2` pour Fabric, `52.0.40` pour Forge) |
-| `server` | Serveur affiché et rejoint automatiquement |
+| `loader.version` | Version du loader (ex. `21.1.267` pour NeoForge, `0.17.2` pour Fabric) |
+| `server` | Adresse du serveur Minecraft, rejoint automatiquement au lancement |
 | `managedDirs` | Dossiers gérés par le launcher : **tout fichier qui n'est pas dans le modpack y est supprimé** (empêche les mods de triche ajoutés à la main) |
 | `keepExisting` | Fichiers ou dossiers fournis seulement s'ils n'existent pas encore, pour ne pas écraser les réglages des joueurs |
-| `baseUrl` | Adresse publique où tu héberges le dossier `modpack/files` |
+| `baseUrl` | Adresse publique du dossier `files/` du serveur |
 | `remote` | Fichiers hébergés ailleurs (Modrinth, CurseForge…) |
 | `jvmArgs` | (optionnel) Arguments Java ajoutés au lancement |
 
-### 2. Ajouter les fichiers
-
-- Mets les fichiers à distribuer dans `modpack/files/` en respectant l'arborescence du jeu
-  (`modpack/files/mods/...`, `modpack/files/config/...`, `modpack/files/options.txt`…).
-- Pour les mods publiés sur Modrinth ou CurseForge, préfère `remote` avec le lien de téléchargement officiel :
-  beaucoup de licences de mods interdisent de les redistribuer depuis ton propre hébergement.
-
-### 3. Générer le manifeste
+Mets les fichiers à distribuer dans `servers/<id>/files/` en respectant l'arborescence du jeu, puis :
 
 ```bash
-npm run modpack
+npm run modpack -- dynastymc
 ```
 
-Le script calcule les SHA1 et les tailles, puis écrit `modpack/manifest.json`. Publie ensuite le manifeste
-et les fichiers (ici, en les poussant sur la branche `main` du dépôt). Les joueurs reçoivent la mise à jour
-au prochain clic sur « Jouer ».
+Le script calcule les SHA1 et les tailles et écrit `servers/dynastymc/manifest.json`.
 
-> GitHub limite les fichiers à 100 Mo et n'est pas fait pour héberger beaucoup de gros fichiers : pour un
-> gros modpack, un hébergement web classique ou un CDN est préférable. Il suffit de changer `baseUrl`
-> et `modpackManifestUrl`.
+> Pour les mods publiés sur Modrinth ou CurseForge, préfère `remote` avec le lien officiel :
+> beaucoup de licences de mods interdisent de les redistribuer depuis ton propre hébergement.
+> GitHub limite aussi les fichiers à 100 Mo : pour un gros modpack, un hébergement web ou un CDN est préférable.
 
-### Actualités : `modpack/news.json`
+### Actualités : `servers/<id>/news.json`
 
 ```json
 [
@@ -142,7 +188,7 @@ au prochain clic sur « Jouer ».
     "date": "2026-11-15",
     "body": "Nouvelle map et nouvelles factions !",
     "image": "https://exemple.fr/image.png",
-    "url": "https://dynastymc.fr/saison-2"
+    "url": "https://exemple.fr/saison-2"
   }
 ]
 ```
@@ -170,15 +216,14 @@ Pour construire en local : `npm run dist:win`, `npm run dist:mac` ou `npm run di
 
 **Signature du code** : sans certificat, Windows affiche un avertissement SmartScreen au premier lancement
 (« Informations complémentaires » → « Exécuter quand même ») et macOS demande un clic droit → « Ouvrir ».
-Un certificat de signature de code supprime ces avertissements.
 
 ---
 
 ## Personnaliser l'apparence
 
 - Couleurs : variables en haut de `src/renderer/src/styles.css`
-- Logo : `src/renderer/src/assets/logo.svg`
-- Icône de l'application : `build/icon.png` (512×512) et `resources/icon.png`
+- Logo du studio : `src/renderer/src/assets/buildev-mark.png` (monogramme) et `buildev-wordmark.png` (logo complet)
+- Icône de l'application : `build/icon.png` et `resources/icon.png` (1024×1024)
 
 ## Tests
 
@@ -197,6 +242,7 @@ npm run smoke -- --mc 1.21.1 --loader neoforge:21.1.267 --launch
 ```
 src/core/       Cœur du launcher, sans Electron (testable seul)
   install.ts      Orchestration : version → Java → jeu → loader → modpack
+  servers.ts      Liste des serveurs du studio
   version.ts      Versions Mojang et héritage (inheritsFrom)
   libraries.ts    Bibliothèques, natives, classpath
   assets.ts       Assets du jeu
@@ -209,6 +255,6 @@ src/core/       Cœur du launcher, sans Electron (testable seul)
 src/main/       Processus principal Electron (fenêtres, IPC, comptes, réglages, mises à jour)
 src/preload/    Pont sécurisé entre Electron et l'interface
 src/renderer/   Interface React
-modpack/        Manifeste du modpack et actualités
-scripts/        Génération du manifeste, test de lancement
+servers/        Liste des serveurs, modpacks et actualités
+scripts/        Génération des manifestes, test de lancement
 ```

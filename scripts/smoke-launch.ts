@@ -55,7 +55,7 @@ async function main() {
   console.log(`Java : ${prepared.java}`)
   console.log(`Classpath : ${prepared.classpath.length} entrées`)
 
-  const account: GameAccount = offlineAccount('DynastyDev')
+  const account: GameAccount = offlineAccount('BuildevDev')
   const opts = {
     java: prepared.java,
     version: prepared.version,
@@ -67,7 +67,7 @@ async function main() {
     librariesDir: paths.libraries,
     nativesDir: prepared.nativesDir,
     memory: { minMb: 512, maxMb: 3072 },
-    launcherName: 'DynastyMC',
+    launcherName: 'BuildevStudios',
     launcherVersion: 'smoke'
   }
   const args = buildLaunchArgs(opts)

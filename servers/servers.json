@@ -1,0 +1,13 @@
+{
+  "servers": [
+    {
+      "id": "dynastymc",
+      "name": "DynastyMC",
+      "description": "Le serveur moddé de Buildev Studios.",
+      "manifestUrl": "https://raw.githubusercontent.com/haileyofficiel/dynastymc-launcher/main/servers/dynastymc/manifest.json",
+      "newsUrl": "https://raw.githubusercontent.com/haileyofficiel/dynastymc-launcher/main/servers/dynastymc/news.json",
+      "icon": "https://raw.githubusercontent.com/haileyofficiel/dynastymc-launcher/main/servers/dynastymc/icon.png",
+      "color": "#e8b64c"
+    }
+  ]
+}

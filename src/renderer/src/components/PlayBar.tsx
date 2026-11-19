@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
-import type { AccountInfo, GameState, ModpackInfo, ServerInfo } from '../../../shared/ipc'
+import type { AccountInfo, GameState, ModpackInfo, ServerInfo, ServerSummary } from '../../../shared/ipc'
 import { avatarUrl, formatBytes } from '../util'
 
 interface Props {
   account: AccountInfo
   state: GameState
+  /** Serveur sélectionné. */
+  server: ServerSummary | null
+  servers: ServerSummary[]
   modpack: ModpackInfo | null | undefined
   onShowConsole: () => void
 }
@@ -17,24 +20,28 @@ function percent(state: GameState): number | null {
   return null
 }
 
-export default function PlayBar({ account, state, modpack, onShowConsole }: Props) {
-  const [server, setServer] = useState<ServerInfo | null>(null)
+export default function PlayBar({ account, state, server, servers, modpack, onShowConsole }: Props) {
+  const [status, setStatus] = useState<ServerInfo | null>(null)
   const [avatarFailed, setAvatarFailed] = useState(false)
 
+  // Statut du serveur sélectionné, rafraîchi toutes les 30 secondes.
   useEffect(() => {
+    if (!server) return
     let alive = true
-    const refresh = () => window.launcher.server.status().then((s) => alive && setServer(s))
+    setStatus(null)
+    const refresh = () => window.launcher.server.status(server.id).then((s) => alive && setStatus(s))
     refresh()
     const timer = setInterval(refresh, 30_000)
     return () => {
       alive = false
       clearInterval(timer)
     }
-  }, [])
+  }, [server?.id])
 
   const pct = percent(state)
   const preparing = state.status === 'preparing'
   const running = state.status === 'running'
+  const activeName = 'serverId' in state ? servers.find((s) => s.id === state.serverId)?.name : undefined
 
   let detail = ''
   if (state.status === 'preparing') {
@@ -62,6 +69,7 @@ export default function PlayBar({ account, state, modpack, onShowConsole }: Prop
           <div className="progress-block">
             <div className="progress-label">
               <span className={state.status === 'error' ? 'error' : ''}>
+                {activeName && servers.length > 1 ? `${activeName} · ` : ''}
                 {state.status === 'error' ? state.message : state.progress.label}
               </span>
               {preparing && <span className="muted">{detail}</span>}
@@ -77,27 +85,27 @@ export default function PlayBar({ account, state, modpack, onShowConsole }: Prop
               </button>
             )}
           </div>
-        ) : (
+        ) : server ? (
           <div className="server-status">
-            <span className={`dot ${server?.online ? 'on' : server ? 'off' : ''}`} />
+            <span className={`dot ${status?.online ? 'on' : status ? 'off' : ''}`} />
             <div>
-              <strong>{modpack?.server?.name ?? modpack?.server?.address ?? 'Serveur'}</strong>
+              <strong>{server.name}</strong>
               <span className="muted">
-                {server === null
+                {status === null
                   ? 'Recherche du serveur…'
-                  : server.online
-                    ? `${server.players} / ${server.maxPlayers} joueurs en ligne`
+                  : status.online
+                    ? `${status.players} / ${status.maxPlayers} joueurs en ligne`
                     : 'Serveur hors ligne'}
               </span>
             </div>
           </div>
-        )}
+        ) : null}
       </div>
 
       {running ? (
         <button className="btn btn-play running" onClick={() => window.launcher.game.kill()}>
           <span>En jeu</span>
-          <small>Cliquer pour fermer le jeu</small>
+          <small>{activeName ? `${activeName} · ` : ''}cliquer pour fermer</small>
         </button>
       ) : preparing ? (
         <button className="btn btn-play" onClick={() => window.launcher.game.kill()}>
@@ -105,9 +113,9 @@ export default function PlayBar({ account, state, modpack, onShowConsole }: Prop
           <small>Annuler</small>
         </button>
       ) : (
-        <button className="btn btn-play" disabled={modpack === undefined} onClick={() => window.launcher.game.play()}>
+        <button className="btn btn-play" disabled={!server || modpack === undefined} onClick={() => server && window.launcher.game.play(server.id)}>
           <span>Jouer</span>
-          {modpack && <small>{modpack.version}</small>}
+          {server && <small>{server.name}{modpack ? ` · ${modpack.version}` : ''}</small>}
         </button>
       )}
     </footer>

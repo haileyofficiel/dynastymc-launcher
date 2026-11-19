@@ -13,7 +13,10 @@ const api: LauncherApi = {
     minimize: () => ipcRenderer.send('app:minimize'),
     close: () => ipcRenderer.send('app:close'),
     openExternal: (url) => ipcRenderer.send('app:open-external', url),
-    openGameFolder: () => ipcRenderer.send('app:open-game-folder')
+    openGameFolder: (serverId) => ipcRenderer.send('app:open-game-folder', serverId)
+  },
+  servers: {
+    list: () => ipcRenderer.invoke('servers:list')
   },
   auth: {
     current: () => ipcRenderer.invoke('auth:current'),
@@ -26,8 +29,8 @@ const api: LauncherApi = {
     set: (patch) => ipcRenderer.invoke('settings:set', patch)
   },
   game: {
-    modpack: () => ipcRenderer.invoke('game:modpack'),
-    play: (options) => ipcRenderer.invoke('game:play', options),
+    modpack: (serverId) => ipcRenderer.invoke('game:modpack', serverId),
+    play: (serverId, options) => ipcRenderer.invoke('game:play', serverId, options),
     kill: () => ipcRenderer.send('game:kill'),
     state: () => ipcRenderer.invoke('game:state'),
     logs: () => ipcRenderer.invoke('game:logs'),
@@ -35,10 +38,10 @@ const api: LauncherApi = {
     onLog: (cb) => subscribe<string>('game:log', cb)
   },
   server: {
-    status: () => ipcRenderer.invoke('server:status')
+    status: (serverId) => ipcRenderer.invoke('server:status', serverId)
   },
   news: {
-    list: () => ipcRenderer.invoke('news:list')
+    list: (serverId) => ipcRenderer.invoke('news:list', serverId)
   },
   updates: {
     onState: (cb) => subscribe<UpdateState>('updates:state', cb),

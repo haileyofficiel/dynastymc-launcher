@@ -34,7 +34,7 @@ beforeAll(async () => {
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
   const addr = server.address() as { port: number }
   base = `http://127.0.0.1:${addr.port}`
-  dir = await mkdtemp(join(tmpdir(), 'dynasty-test-'))
+  dir = await mkdtemp(join(tmpdir(), 'buildev-test-'))
 })
 
 afterAll(async () => {

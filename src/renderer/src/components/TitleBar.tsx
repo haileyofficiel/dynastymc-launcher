@@ -1,10 +1,10 @@
-import logo from '../assets/logo.svg'
+import mark from '../assets/buildev-mark.png'
 
 export default function TitleBar({ name }: { name: string }) {
   return (
     <header className="titlebar">
       <div className="titlebar-brand">
-        <img src={logo} alt="" />
+        <img src={mark} alt="" />
         <span>{name}</span>
       </div>
       <div className="titlebar-buttons">

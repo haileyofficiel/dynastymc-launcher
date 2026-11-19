@@ -1,6 +1,6 @@
-appId: fr.dynastymc.launcher
-productName: DynastyMC Launcher
-copyright: Copyright © DynastyMC
+appId: fr.buildevstudios.launcher
+productName: Buildev Studios Launcher
+copyright: Copyright © Buildev Studios
 directories:
   buildResources: build
   output: dist
@@ -16,13 +16,13 @@ win:
   target:
     - target: nsis
       arch: [x64]
-  artifactName: DynastyMC-Setup-${version}.${ext}
+  artifactName: BuildevStudios-Setup-${version}.${ext}
 nsis:
   oneClick: true
   perMachine: false
   createDesktopShortcut: always
   createStartMenuShortcut: true
-  shortcutName: DynastyMC
+  shortcutName: Buildev Studios
   deleteAppDataOnUninstall: false
 
 mac:
@@ -32,12 +32,12 @@ mac:
     - target: zip
       arch: [x64, arm64]
   category: public.app-category.games
-  artifactName: DynastyMC-${version}-${arch}.${ext}
+  artifactName: BuildevStudios-${version}-${arch}.${ext}
 
 linux:
   target: [AppImage]
   category: Game
-  artifactName: DynastyMC-${version}.${ext}
+  artifactName: BuildevStudios-${version}.${ext}
 
 # Mises à jour automatiques via les « Releases » GitHub du dépôt.
 publish:
