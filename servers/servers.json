@@ -7,7 +7,8 @@
       "manifestUrl": "https://raw.githubusercontent.com/haileyofficiel/dynastymc-launcher/main/servers/dynastymc/manifest.json",
       "newsUrl": "https://raw.githubusercontent.com/haileyofficiel/dynastymc-launcher/main/servers/dynastymc/news.json",
       "icon": "https://raw.githubusercontent.com/haileyofficiel/dynastymc-launcher/main/servers/dynastymc/icon.png",
-      "color": "#e8b64c"
+      "color": "#e8b64c",
+      "statsUrl": "http://play.dynastymc.fr:25580/stats/{uuid}"
     }
   ]
 }

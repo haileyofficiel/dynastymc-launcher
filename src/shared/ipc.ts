@@ -7,8 +7,6 @@ export interface Settings {
   width: number
   height: number
   fullscreen: boolean
-  /** Connexion automatique au serveur au lancement. */
-  autoConnect: boolean
   /** Comportement du launcher quand le jeu démarre. */
   onLaunch: 'hide' | 'minimize' | 'keep'
   /** Chemin d'un Java personnalisé (vide = Java fourni automatiquement). */
@@ -49,6 +47,29 @@ export interface ServerSummary {
   background?: string
   color?: string
   links?: { website?: string; discord?: string }
+  /** Le serveur publie les statistiques des joueurs. */
+  hasStats?: boolean
+}
+
+/** Skin du joueur pour l'aperçu 3D (images en data URL). */
+export interface SkinInfo {
+  skin: string | null
+  slim: boolean
+  cape: string | null
+}
+
+/** Statistiques d'un joueur sur un serveur. */
+export interface PlayerStats {
+  neverJoined?: boolean
+  online?: boolean
+  lastSeen?: string
+  playTimeTicks?: number
+  deaths?: number
+  mobKills?: number
+  playerKills?: number
+  blocksMined?: number
+  distanceWalkedCm?: number
+  jumps?: number
 }
 
 export interface NewsItem {
@@ -125,6 +146,10 @@ export interface LauncherApi {
   }
   server: {
     status(serverId: string): Promise<ServerInfo>
+  }
+  profile: {
+    skin(force?: boolean): Promise<SkinInfo>
+    stats(serverId: string): Promise<PlayerStats | null>
   }
   news: {
     list(serverId: string): Promise<NewsItem[]>

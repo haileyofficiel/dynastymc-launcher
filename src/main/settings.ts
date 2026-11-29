@@ -20,7 +20,6 @@ function defaults(): Settings {
     width: 1280,
     height: 720,
     fullscreen: false,
-    autoConnect: true,
     onLaunch: 'hide',
     javaPath: '',
     selectedServer: ''

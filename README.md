@@ -12,6 +12,8 @@ de ce serveur, puis l'y connecte directement.
 - **Synchronisation du modpack** : mods ajoutés, mis à jour ou supprimés à chaque lancement, vérification SHA1
 - Connexion automatique au serveur, statut du serveur (joueurs en ligne), actualités
 - Réglages : mémoire, résolution, arguments Java, bouton « Vérifier et réparer »
+- **Profil du joueur** : aperçu 3D du skin (et de la cape), statistiques de jeu par serveur
+- **Jeu verrouillé** sur le serveur du studio grâce au mod Buildev (voir plus bas)
 - Console du jeu intégrée, détection des crashs
 - Mises à jour automatiques du launcher via GitHub Releases
 - Windows, macOS et Linux
@@ -124,6 +126,7 @@ servers/
 | `background` | (optionnel) Image de fond de la page du serveur |
 | `color` | (optionnel) Couleur d'accent `#rrggbb` (page du serveur et bouton « Jouer ») ; blanc par défaut |
 | `links` | (optionnel) Site et Discord du serveur, en `https://` |
+| `statsUrl` | (optionnel) API des statistiques du mod Buildev, avec `{uuid}` (ex. `http://play.dynastymc.fr:25580/stats/{uuid}`) |
 | `hidden` | (optionnel) `true` pour masquer le serveur sans le supprimer |
 
 ### Ajouter un serveur
@@ -192,6 +195,47 @@ Le script calcule les SHA1 et les tailles et écrit `servers/dynastymc/manifest.
   }
 ]
 ```
+
+---
+
+## Le mod Buildev (NeoForge)
+
+Le dossier `mod/` contient un mod NeoForge, **à installer côté joueur (dans le modpack) et côté serveur**.
+Il est déjà inclus dans le modpack DynastyMC (`servers/dynastymc/files/mods/buildev-1.0.0.jar`).
+
+**Chez le joueur** (le launcher lui transmet le serveur, le nom et l'icône) :
+- le jeu rejoint directement le serveur : pas de menu principal, de solo, de multijoueur ni de Realms ;
+- dans le menu Échap, « Se déconnecter » devient « Quitter le jeu » ;
+- après une déconnexion ou une expulsion, un écran propose seulement « Se reconnecter », « Options » ou « Quitter » ;
+- la fenêtre du jeu porte le nom et l'icône du serveur.
+
+**Sur le serveur** (Arclight/NeoForge), mets le même fichier dans le dossier `mods/` du serveur. Au premier
+démarrage, il crée `config/buildev-server.properties` :
+
+| Réglage | Par défaut | Rôle |
+| --- | --- | --- |
+| `require-mod` | `true` | Refuse les joueurs qui n'ont pas le mod, donc qui ne passent pas par le launcher |
+| `stats.enabled` | `true` | Publie les statistiques des joueurs pour le launcher |
+| `stats.port` | `25580` | Port de l'API des statistiques (**à ouvrir** dans le pare-feu / chez l'hébergeur) |
+
+L'adresse de l'API se déclare dans `servers/servers.json` (`statsUrl`), par exemple
+`http://play.dynastymc.fr:25580/stats/{uuid}`. L'API est en lecture seule et ne donne que des statistiques
+de jeu (temps de jeu, morts, éliminations, blocs minés, distance, sauts).
+
+Pour recompiler le mod (Java 21) :
+
+```bash
+cd mod
+```
+
+```bash
+./gradlew build
+```
+
+Le fichier produit est `mod/build/libs/buildev-<version>.jar`. La CI le construit aussi à chaque modification
+(artefact **buildev-mod** dans l'onglet Actions).
+
+> La version de NeoForge du modpack (`loader.version`) doit correspondre à celle de ton serveur Arclight.
 
 ---
 

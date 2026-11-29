@@ -9,6 +9,7 @@ import { currentAccount, loginOffline, loginWithMicrosoft, logout } from './acco
 import { config, devOfflineAllowed, microsoftConfigured } from './config'
 import { gameState, instancePaths, killGame, modpackInfo, play, recentLogs, setGameEmitter } from './game'
 import { getServer, listServers, loadManifest } from './servers'
+import { getSkin, getStats } from './profile'
 import { getSettings, updateSettings } from './settings'
 import { initUpdater, installUpdate } from './updater'
 
@@ -82,14 +83,15 @@ function registerIpc() {
   })
 
   ipcMain.handle('servers:list', async (): Promise<ServerSummary[]> =>
-    (await listServers()).map(({ id, name, description, icon, background, color, links }) => ({
+    (await listServers()).map(({ id, name, description, icon, background, color, links, statsUrl }) => ({
       id,
       name,
       description,
       icon,
       background,
       color,
-      links
+      links,
+      hasStats: Boolean(statsUrl)
     }))
   )
 
@@ -127,6 +129,9 @@ function registerIpc() {
       return { online: false }
     }
   })
+
+  ipcMain.handle('profile:skin', (_e, force: unknown) => getSkin(force === true))
+  ipcMain.handle('profile:stats', (_e, id: unknown) => getStats(serverId(id)))
 
   ipcMain.handle('news:list', async (_e, id: unknown): Promise<NewsItem[]> => {
     try {

@@ -16,7 +16,3 @@ export function formatDate(iso?: string): string {
   if (Number.isNaN(d.getTime())) return iso
   return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
 }
-
-export function avatarUrl(uuid: string, size = 64): string {
-  return `https://mc-heads.net/avatar/${uuid.replace(/-/g, '')}/${size}`
-}

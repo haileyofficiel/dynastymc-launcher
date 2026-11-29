@@ -1,9 +1,9 @@
 {
   "version": "1.0.0",
-  "minecraft": "1.21.1",
+  "minecraft": "1.21.11",
   "loader": {
     "type": "neoforge",
-    "version": "21.1.267"
+    "version": "21.11.48"
   },
   "server": {
     "name": "DynastyMC",

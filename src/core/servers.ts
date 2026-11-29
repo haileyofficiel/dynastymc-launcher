@@ -20,6 +20,11 @@ export interface ServerEntry {
   /** Couleur d'accent du serveur (#rrggbb). */
   color?: string
   links?: { website?: string; discord?: string }
+  /**
+   * API des statistiques des joueurs (mod Buildev côté serveur), avec {uuid} à la place de l'UUID.
+   * Ex. http://play.dynastymc.fr:25580/stats/{uuid}
+   */
+  statsUrl?: string
   /** Masque le serveur sans le supprimer (ex. pendant une maintenance). */
   hidden?: boolean
 }
@@ -48,6 +53,9 @@ export function validateServerList(raw: unknown): ServerList {
     if (typeof s.manifestUrl !== 'string' || !URL_RE.test(s.manifestUrl)) fail(`manifestUrl invalide pour ${s.id}`)
     for (const key of ['newsUrl', 'icon', 'background'] as const) {
       if (s[key] !== undefined && (typeof s[key] !== 'string' || !URL_RE.test(s[key]!))) fail(`${key} invalide pour ${s.id}`)
+    }
+    if (s.statsUrl !== undefined && (typeof s.statsUrl !== 'string' || !URL_RE.test(s.statsUrl) || !s.statsUrl.includes('{uuid}'))) {
+      fail(`statsUrl invalide pour ${s.id} (doit contenir {uuid})`)
     }
     if (s.color !== undefined && !/^#[0-9a-f]{6}$/i.test(s.color)) fail(`couleur invalide pour ${s.id} (format #rrggbb)`)
     for (const [k, v] of Object.entries(s.links ?? {})) {

@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
 import type { AccountInfo, GameState, ModpackInfo, ServerInfo, ServerSummary } from '../../../shared/ipc'
-import { avatarUrl, formatBytes } from '../util'
+import { formatBytes } from '../util'
+import SkinHead from './SkinHead'
 
 interface Props {
   account: AccountInfo
+  /** Skin du joueur (data URL), pour afficher sa tête. */
+  skin: string | null
   state: GameState
   /** Serveur sélectionné. */
   server: ServerSummary | null
@@ -20,9 +23,8 @@ function percent(state: GameState): number | null {
   return null
 }
 
-export default function PlayBar({ account, state, server, servers, modpack, onShowConsole }: Props) {
+export default function PlayBar({ account, skin, state, server, servers, modpack, onShowConsole }: Props) {
   const [status, setStatus] = useState<ServerInfo | null>(null)
-  const [avatarFailed, setAvatarFailed] = useState(false)
 
   // Statut du serveur sélectionné, rafraîchi toutes les 30 secondes.
   useEffect(() => {
@@ -53,11 +55,7 @@ export default function PlayBar({ account, state, server, servers, modpack, onSh
   return (
     <footer className="playbar">
       <div className="playbar-account">
-        {avatarFailed ? (
-          <div className="avatar-fallback">{account.name.slice(0, 1).toUpperCase()}</div>
-        ) : (
-          <img src={avatarUrl(account.uuid)} alt="" onError={() => setAvatarFailed(true)} />
-        )}
+        <SkinHead skin={skin} name={account.name} />
         <div>
           <strong>{account.name}</strong>
           <span className="muted">{account.type === 'microsoft' ? 'Compte Microsoft' : 'Hors-ligne (dev)'}</span>

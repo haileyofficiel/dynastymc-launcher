@@ -888,3 +888,117 @@ input:disabled {
 .log-launcher {
   color: #b9c8ff;
 }
+
+/* ---------- Profil ---------- */
+.profile-layout {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 24px;
+  align-items: start;
+}
+.skin-panel {
+  background:
+    radial-gradient(260px 220px at 50% 30%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 70%),
+    var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px 18px 20px;
+  text-align: center;
+}
+.skin-stage {
+  height: 360px;
+  display: grid;
+  place-items: center;
+  cursor: grab;
+}
+.skin-stage:active {
+  cursor: grabbing;
+}
+.skin-canvas {
+  display: block;
+}
+.skin-panel h2 {
+  margin: 8px 0 2px;
+  font-size: 22px;
+}
+.skin-panel > p {
+  margin: 0 0 14px;
+  font-size: 12px;
+}
+.button-row.center {
+  justify-content: center;
+}
+.skin-head {
+  border-radius: 8px;
+  image-rendering: pixelated;
+  background: var(--surface-2);
+}
+.server-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.server-tabs button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px 5px 5px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 12px;
+  cursor: pointer;
+}
+.server-tabs button.active {
+  color: var(--text);
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+}
+.server-tabs .server-icon {
+  border-radius: 6px;
+}
+.stats-subtitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -6px 0 16px;
+}
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+}
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 86px;
+}
+.stat-card:first-child {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+.stat-value {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.stat-label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.stat-card.skeleton {
+  height: 86px;
+}
+.skin-flat {
+  image-rendering: pixelated;
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.5));
+}

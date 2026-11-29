@@ -48,3 +48,11 @@ describe('dossiers de jeu par serveur', () => {
     expect(() => gamePaths('/jeu', '../../etc')).toThrow()
   })
 })
+
+describe('API des statistiques', () => {
+  it('exige {uuid} dans statsUrl', () => {
+    expect(validateServerList({ servers: [{ ...dynasty, statsUrl: 'http://play.exemple.fr:25580/stats/{uuid}' }] }).servers).toHaveLength(1)
+    expect(() => validateServerList({ servers: [{ ...dynasty, statsUrl: 'http://play.exemple.fr:25580/stats/' }] })).toThrow(/statsUrl/)
+    expect(() => validateServerList({ servers: [{ ...dynasty, statsUrl: 'ftp://exemple.fr/{uuid}' }] })).toThrow(/statsUrl/)
+  })
+})

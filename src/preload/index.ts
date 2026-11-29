@@ -40,6 +40,10 @@ const api: LauncherApi = {
   server: {
     status: (serverId) => ipcRenderer.invoke('server:status', serverId)
   },
+  profile: {
+    skin: (force) => ipcRenderer.invoke('profile:skin', Boolean(force)),
+    stats: (serverId) => ipcRenderer.invoke('profile:stats', serverId)
+  },
   news: {
     list: (serverId) => ipcRenderer.invoke('news:list', serverId)
   },

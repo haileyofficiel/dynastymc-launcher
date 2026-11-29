@@ -21,6 +21,26 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  # Mod Buildev (NeoForge) : à mettre dans le dossier mods du serveur et du modpack.
+  mod:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mod
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: buildev-mod
+          path: mod/build/libs/*.jar
+          retention-days: 30
+
   # Installeur Windows de test, téléchargeable dans l'onglet « Actions » (rubrique « Artifacts »).
   # Pour une version publique avec mise à jour automatique, utilise plutôt un tag (voir release.yml).
   windows-installer:

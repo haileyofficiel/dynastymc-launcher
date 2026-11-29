@@ -2,7 +2,11 @@ import { app, type BrowserWindow } from 'electron'
 import type { ChildProcess } from 'node:child_process'
 import { prepareGame } from '../core/install'
 import { launchGame, redactArgs, buildLaunchArgs, splitArgs, type LaunchOptions } from '../core/launch'
+import { downloadFile, fileSize } from '../core/http'
 import { gamePaths } from '../core/paths'
+import type { ServerEntry } from '../core/servers'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import type { GameState, ModpackInfo } from '../shared/ipc'
 import { gameAccount } from './accounts'
 import { config, dataRoot } from './config'
@@ -61,6 +65,37 @@ export async function modpackInfo(serverId: string): Promise<ModpackInfo | null>
   }
 }
 
+/**
+ * Réglages transmis au mod Buildev : serveur imposé, titre et icône de la fenêtre du jeu.
+ * Sans le mod, ces propriétés sont simplement ignorées par le jeu.
+ */
+async function studioJvmArgs(server: ServerEntry, gameDir: string, target?: { address: string; port?: number }): Promise<string[]> {
+  const args = [`-Dbuildev.title=${server.name}`, `-Dbuildev.serverName=${server.name}`]
+  if (target) args.push(`-Dbuildev.server=${target.address}${target.port && target.port !== 25565 ? `:${target.port}` : ''}`)
+  if (server.icon) {
+    const icon = join(gameDir, '.buildev', 'icon.png')
+    try {
+      await downloadFile({ url: server.icon, path: icon })
+      args.push(`-Dbuildev.icon=${icon}`)
+    } catch {
+      // Icône injoignable : on garde l'icône précédente si elle existe.
+      if ((await fileSize(icon)) !== null) args.push(`-Dbuildev.icon=${icon}`)
+    }
+  }
+  return args
+}
+
+/**
+ * Au tout premier lancement, Minecraft affiche un écran d'accessibilité et attend un clic
+ * avant de rejoindre le serveur. On le désactive, sans toucher à un options.txt existant.
+ */
+async function skipFirstLaunchScreens(gameDir: string): Promise<void> {
+  const options = join(gameDir, 'options.txt')
+  if ((await fileSize(options)) !== null) return
+  await mkdir(gameDir, { recursive: true })
+  await writeFile(options, 'onboardAccessibility:false\n')
+}
+
 export async function play(win: BrowserWindow | null, serverId: string, opts: { repair?: boolean } = {}): Promise<void> {
   if (state.status === 'preparing' || state.status === 'running') return
   abort = new AbortController()
@@ -80,6 +115,8 @@ export async function play(win: BrowserWindow | null, serverId: string, opts: { 
       onProgress: (progress) => setState({ status: 'preparing', serverId, progress })
     })
 
+    await skipFirstLaunchScreens(p.game)
+    const target = manifest.server
     const launch: LaunchOptions = {
       java: prepared.java,
       version: prepared.version,
@@ -91,9 +128,10 @@ export async function play(win: BrowserWindow | null, serverId: string, opts: { 
       librariesDir: p.libraries,
       nativesDir: prepared.nativesDir,
       memory: { minMb: Math.min(1024, settings.memoryMb), maxMb: settings.memoryMb },
-      extraJvmArgs: [...(manifest.jvmArgs ?? []), ...splitArgs(settings.jvmArgs)],
+      extraJvmArgs: [...(manifest.jvmArgs ?? []), ...splitArgs(settings.jvmArgs), ...(await studioJvmArgs(server, p.game, target))],
       resolution: { width: settings.width, height: settings.height, fullscreen: settings.fullscreen },
-      server: settings.autoConnect && manifest.server ? manifest.server : undefined,
+      // Le jeu rejoint toujours le serveur du studio (le mod Buildev bloque les autres serveurs).
+      server: target,
       launcherName: config.name.replace(/\s+/g, ''),
       launcherVersion: app.getVersion()
     }

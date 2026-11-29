@@ -100,10 +100,6 @@ export default function SettingsPage({ info, account, server, modpack, busy, onL
           <input type="checkbox" checked={settings.fullscreen} onChange={(e) => update({ fullscreen: e.target.checked })} />
           Plein écran
         </label>
-        <label className="toggle">
-          <input type="checkbox" checked={settings.autoConnect} onChange={(e) => update({ autoConnect: e.target.checked })} />
-          Se connecter directement au serveur
-        </label>
         <label>
           Quand le jeu démarre
           <select value={settings.onLaunch} onChange={(e) => update({ onLaunch: e.target.value as Settings['onLaunch'] })}>

@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { AccountInfo, AppInfo, GameState, ModpackInfo, ServerSummary, UpdateState } from '../../../shared/ipc'
+import type { AccountInfo, AppInfo, GameState, ModpackInfo, ServerSummary, SkinInfo, UpdateState } from '../../../shared/ipc'
 import { accentStyle } from '../theme'
 import { errorMessage } from '../util'
 import Console from './Console'
 import PlayBar from './PlayBar'
+import ProfilePage from './ProfilePage'
 import ServerIcon from './ServerIcon'
 import ServerPage from './ServerPage'
 import SettingsPage from './Settings'
 
-type Page = 'server' | 'settings' | 'console'
+type Page = 'server' | 'profile' | 'settings' | 'console'
 
 interface Props {
   info: AppInfo
@@ -24,6 +25,14 @@ export default function Main({ info, account, onLogout }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [modpack, setModpack] = useState<ModpackInfo | null | undefined>(undefined)
   const [update, setUpdate] = useState<UpdateState>({ status: 'none' })
+  const [skin, setSkin] = useState<SkinInfo | null>(null)
+
+  const loadSkin = useCallback((force = false) => {
+    window.launcher.profile
+      .skin(force)
+      .then(setSkin)
+      .catch(() => setSkin({ skin: null, slim: false, cape: null }))
+  }, [])
 
   const loadServers = useCallback(async () => {
     setServersError(null)
@@ -39,6 +48,7 @@ export default function Main({ info, account, onLogout }: Props) {
 
   useEffect(() => {
     loadServers()
+    loadSkin()
     window.launcher.game.state().then(setState)
     const offState = window.launcher.game.onState(setState)
     const offUpdate = window.launcher.updates.onState(setUpdate)
@@ -46,7 +56,7 @@ export default function Main({ info, account, onLogout }: Props) {
       offState()
       offUpdate()
     }
-  }, [loadServers])
+  }, [loadServers, loadSkin])
 
   // Informations du modpack du serveur sélectionné.
   useEffect(() => {
@@ -90,6 +100,13 @@ export default function Main({ info, account, onLogout }: Props) {
           ))}
         </div>
         <div className="sidebar-spacer" />
+        <button className={page === 'profile' ? 'active' : ''} onClick={() => setPage('profile')} title="Mon profil">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
+          </svg>
+          <span>Profil</span>
+        </button>
         <button className={page === 'console' ? 'active' : ''} onClick={() => setPage('console')} title="Console">
           <svg viewBox="0 0 24 24">
             <path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm3 4l3 3-3 3m5 0h5" />
@@ -157,10 +174,13 @@ export default function Main({ info, account, onLogout }: Props) {
         {page === 'settings' && (
           <SettingsPage info={info} account={account} server={selected} modpack={modpack} busy={busy} onLogout={logout} />
         )}
+        {page === 'profile' && (
+          <ProfilePage account={account} skin={skin} servers={servers ?? []} selectedId={selectedId} onRefreshSkin={() => loadSkin(true)} />
+        )}
         {page === 'console' && <Console />}
       </section>
 
-      <PlayBar account={account} state={state} server={selected} servers={servers ?? []} modpack={modpack} onShowConsole={() => setPage('console')} />
+      <PlayBar account={account} skin={skin?.skin ?? null} state={state} server={selected} servers={servers ?? []} modpack={modpack} onShowConsole={() => setPage('console')} />
     </div>
   )
 }
