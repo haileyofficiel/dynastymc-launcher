@@ -40,6 +40,8 @@ export function recentLogs(): string[] {
   return [...logBuffer]
 }
 
+const LOADER_NAMES = { fabric: 'Fabric', quilt: 'Quilt', neoforge: 'NeoForge', forge: 'Forge', vanilla: 'Vanilla' } as const
+
 export function instancePaths(serverId: string) {
   return gamePaths(dataRoot(), serverId)
 }
@@ -50,7 +52,7 @@ export async function modpackInfo(serverId: string): Promise<ModpackInfo | null>
     return {
       version: m.version,
       minecraft: m.minecraft,
-      loader: m.loader && m.loader.type !== 'vanilla' ? `${m.loader.type} ${m.loader.version}` : 'vanilla',
+      loader: m.loader && m.loader.type !== 'vanilla' ? `${LOADER_NAMES[m.loader.type]} ${m.loader.version}` : 'Vanilla',
       server: m.server,
       recommendedMemoryMb: m.recommendedMemoryMb
     }

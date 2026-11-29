@@ -566,7 +566,6 @@ input:disabled {
   font-weight: 600;
 }
 .chip-accent {
-  text-transform: capitalize;
   border-color: color-mix(in srgb, var(--accent) 55%, transparent);
   color: color-mix(in srgb, var(--accent) 70%, white);
 }
