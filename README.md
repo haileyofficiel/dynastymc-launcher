@@ -229,8 +229,8 @@ Il est déjà inclus dans le modpack DynastyMC (`servers/dynastymc/files/mods/bu
 - la fenêtre du jeu porte le nom et l'icône du serveur ;
 - le menu Échap affiche les liens `menuLinks` du serveur (Discord, site, boutique…).
 
-L'**écran de chargement** du jeu est aussi aux couleurs du serveur (fond teinté avec `color`, logo Buildev Studios
-et nom du serveur à la place du renard de NeoForge) : le launcher écrit un thème NeoForge dans `config/fml/` avant chaque lancement.
+L'**écran de chargement** du jeu est remplacé par un fond noir avec le logo Buildev Studios en grand, au centre
+(sans barres de progression ni textes) : le launcher écrit un thème NeoForge dans `config/fml/` avant chaque lancement.
 
 **Sur le serveur** (Arclight/NeoForge), mets le même fichier dans le dossier `mods/` du serveur. Au premier
 démarrage, il crée `config/buildev-server.properties` :

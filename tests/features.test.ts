@@ -111,7 +111,7 @@ describe('Discord Rich Presence', () => {
   })
 })
 
-import { buildTheme, darkTint, withThemeSetting } from '../src/main/loadingTheme'
+import { buildTheme, withThemeSetting } from '../src/main/loadingTheme'
 import { validateServerList } from '../src/core/servers'
 
 describe('écran de chargement personnalisé', () => {
@@ -124,19 +124,17 @@ describe('écran de chargement personnalisé', () => {
     expect(withThemeSetting('')).toBe('earlyLoadingScreenTheme = "buildev"\n')
   })
 
-  it('teinte le fond avec la couleur du serveur', () => {
-    expect(darkTint(undefined)).toBe('#0a0a0a')
-    expect(darkTint('#e8b64c')).toMatch(/^#[0-9a-f]{6}$/)
-    expect(darkTint('#e8b64c')).not.toBe('#0a0a0a')
-  })
-
-  it('remplace le renard par le logo Buildev Studios', () => {
+  it('ne garde que le logo Buildev Studios, centré sur fond noir', () => {
     const theme = buildTheme({ id: 'x', name: 'DynastyMC', manifestUrl: 'https://x', color: '#e8b64c' }, { studioLogo: true, serverIcon: true }) as any
     expect(theme.extends).toBe('builtin:default')
     expect(theme.windowIcon).toBe('buildev-icon.png')
-    expect(theme.loadingScreen.decoration.fox).toEqual({ type: 'image', visible: false })
-    expect(theme.loadingScreen.decoration.studioLogo.texture.resource).toBe('buildev-logo.png')
-    expect(theme.loadingScreen.decoration.serverName.text).toBe('DynastyMC')
+    expect(theme.colorScheme.screenBackground).toBe('#000000')
+    for (const key of ['performance', 'progressBars', 'startupLog', 'mojangLogo']) expect(theme.loadingScreen[key].visible).toBe(false)
+    expect(theme.loadingScreen.decoration.fox.visible).toBe(false)
+    expect(theme.loadingScreen.decoration.version.visible).toBe(false)
+    const logo = theme.loadingScreen.decoration.studioLogo
+    expect(logo.texture.resource).toBe('buildev-logo.png')
+    expect(logo.centerHorizontally && logo.centerVertically).toBe(true)
   })
 })
 

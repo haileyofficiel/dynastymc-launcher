@@ -5,60 +5,46 @@ import type { ServerEntry } from '../core/servers'
 
 const THEME_ID = 'buildev'
 
-/** Mélange une couleur d'accent avec le noir pour obtenir un fond sombre teinté. */
-export function darkTint(hex: string | undefined, amount = 0.14): string {
-  const base = [10, 10, 10]
-  if (!hex || !/^#[0-9a-f]{6}$/i.test(hex)) return '#0a0a0a'
-  const n = parseInt(hex.slice(1), 16)
-  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
-  return `#${c.map((v, i) => Math.round(base[i] + (v - base[i]) * amount).toString(16).padStart(2, '0')).join('')}`
-}
-
 /**
  * Écran de chargement personnalisé : NeoForge lit un thème dans config/fml/theme-<id>.json.
- * On part du thème NeoForge et on remplace les couleurs et le renard par le logo Buildev Studios
- * (blanc, fond transparent), avec le nom du serveur au-dessus.
+ * On part du thème NeoForge et on ne garde qu'un fond noir avec le logo Buildev Studios en grand,
+ * au centre : barres de progression, jauge de mémoire, textes et renard sont masqués.
  */
-export function buildTheme(server: ServerEntry, files: { studioLogo: boolean; serverIcon: boolean }): unknown {
-  // Chaque élément redéfini doit garder son type, même pour être masqué.
-  const decoration: Record<string, unknown> = { fox: { type: 'image', visible: false } }
+export function buildTheme(_server: ServerEntry, files: { studioLogo: boolean; serverIcon: boolean }): unknown {
+  // Chaque décoration redéfinie doit garder son type, même pour être masquée.
+  const decoration: Record<string, unknown> = {
+    fox: { type: 'image', visible: false },
+    version: { type: 'label', visible: false }
+  }
   if (files.studioLogo) {
     decoration.studioLogo = {
       type: 'image',
       texture: {
         resource: 'buildev-logo.png',
-        scaling: { type: 'stretch', width: 160, height: 50, linearScaling: true }
+        scaling: { type: 'stretch', width: 400, height: 126, linearScaling: true }
       },
       visible: true,
       maintainAspectRatio: true,
-      right: 16.0,
-      bottom: '1.0rem',
-      centerHorizontally: false,
-      centerVertically: false,
+      centerHorizontally: true,
+      centerVertically: true,
       font: 'default'
     }
-  }
-  decoration.serverName = {
-    type: 'label',
-    text: files.studioLogo ? server.name : `${server.name} - Buildev Studios`, // la police de NeoForge n'a pas le « · »
-    visible: true,
-    maintainAspectRatio: true,
-    // Au-dessus du logo, en bas à droite (le haut de l'écran est occupé par la jauge de mémoire).
-    right: 16.0,
-    bottom: files.studioLogo ? 86.0 : 36.0,
-    centerHorizontally: false,
-    centerVertically: false,
-    font: 'default'
   }
   return {
     version: 1,
     extends: 'builtin:default',
     ...(files.serverIcon ? { windowIcon: 'buildev-icon.png' } : {}),
     colorScheme: {
-      screenBackground: darkTint(server.color),
+      screenBackground: '#000000',
       text: '#ffffff'
     },
-    loadingScreen: { decoration }
+    loadingScreen: {
+      performance: { visible: false },
+      progressBars: { visible: false },
+      startupLog: { visible: false },
+      mojangLogo: { visible: false },
+      decoration
+    }
   }
 }
 
