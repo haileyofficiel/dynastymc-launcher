@@ -230,7 +230,10 @@ Il est déjà inclus dans le modpack DynastyMC (`servers/dynastymc/files/mods/bu
 - le menu Échap affiche les liens `menuLinks` du serveur (Discord, site, boutique…).
 
 L'**écran de chargement** du jeu est remplacé par un fond noir avec le logo Buildev Studios en grand, au centre
-(sans barres de progression ni textes) : le launcher écrit un thème NeoForge dans `config/fml/` avant chaque lancement.
+(sans barres de progression ni textes). Le mod prolonge cet écran pendant la **connexion au serveur et le
+chargement du terrain** : même logo, au même endroit, avec l'étape en cours en dessous (« CONNEXION AU SERVEUR »,
+« CHARGEMENT DU TERRAIN »…, police Montserrat) et une fine barre animée. Les voyages par portail gardent
+l'animation de Minecraft. La police Montserrat est sous licence SIL Open Font License (incluse dans le mod). : le launcher écrit un thème NeoForge dans `config/fml/` avant chaque lancement.
 
 **Sur le serveur** (Arclight/NeoForge), mets le même fichier dans le dossier `mods/` du serveur. Au premier
 démarrage, il crée `config/buildev-server.properties` :

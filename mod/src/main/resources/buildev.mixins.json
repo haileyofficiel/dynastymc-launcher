@@ -3,7 +3,11 @@
   "package": "fr.buildevstudios.mod.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "client.ConnectScreenAccessor",
     "client.DisconnectedScreenAccessor",
+    "client.LevelLoadingBackgroundMixin",
+    "client.LevelLoadingScreenAccessor",
+    "client.LoadingScreensMixin",
     "client.MinecraftTitleMixin",
     "client.PauseScreenAccessor",
     "client.WindowIconMixin"
