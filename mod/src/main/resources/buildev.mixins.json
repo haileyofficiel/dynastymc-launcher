@@ -9,6 +9,7 @@
     "client.LevelLoadingScreenAccessor",
     "client.LoadingScreensMixin",
     "client.MinecraftTitleMixin",
+    "client.MojangLoadingOverlayMixin",
     "client.PauseScreenAccessor",
     "client.WindowIconMixin"
   ],

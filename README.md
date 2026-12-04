@@ -233,7 +233,8 @@ L'**écran de chargement** du jeu est remplacé par un fond noir avec le logo Bu
 (sans barres de progression ni textes). Le mod prolonge cet écran pendant la **connexion au serveur et le
 chargement du terrain** : même logo, au même endroit, avec l'étape en cours en dessous (« CONNEXION AU SERVEUR »,
 « CHARGEMENT DU TERRAIN »…, police Montserrat) et une fine barre animée. Les voyages par portail gardent
-l'animation de Minecraft. Le launcher écrit pour cela un thème NeoForge dans `config/fml/` avant chaque lancement. La police Montserrat est
+l'animation de Minecraft. L'écran rouge de Mojang (rechargement des ressources : pack de ressources du
+serveur, changement de langue, F3+T…) est lui aussi remplacé par le fond noir et le logo Buildev. Le launcher écrit pour cela un thème NeoForge dans `config/fml/` avant chaque lancement. La police Montserrat est
 sous licence SIL Open Font License (incluse dans le mod).
 
 **Sur le serveur** (Arclight/NeoForge), mets le même fichier dans le dossier `mods/` du serveur. Au premier
