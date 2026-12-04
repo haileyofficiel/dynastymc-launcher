@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import type { AccountInfo, PlayerStats, ServerSummary, SkinInfo } from '../../../shared/ipc'
 import { errorMessage } from '../util'
 import ServerIcon from './ServerIcon'
@@ -135,8 +135,8 @@ export default function ProfilePage({ account, skin, servers, selectedId, onRefr
                 <span className={`dot ${stats.online ? 'on' : ''}`} /> {formatLastSeen(stats)}
               </p>
               <div className="stats-grid">
-                {cards.map((c) => (
-                  <div key={c.label} className="stat-card">
+                {cards.map((c, i) => (
+                  <div key={c.label} className="stat-card" style={{ '--i': i } as CSSProperties}>
                     <span className="stat-value">{c.value}</span>
                     <span className="stat-label">{c.label}</span>
                   </div>

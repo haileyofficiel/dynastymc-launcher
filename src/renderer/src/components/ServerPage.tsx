@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import type { AccountInfo, ModpackInfo, NewsItem, ServerSummary } from '../../../shared/ipc'
 import { formatDate } from '../util'
 import ServerIcon from './ServerIcon'
@@ -35,7 +35,7 @@ export default function ServerPage({ server, account, modpack }: Props) {
           <div className="chips">
             <span className="chip">Modpack {modpack.version}</span>
             <span className="chip">Minecraft {modpack.minecraft}</span>
-            <span className="chip chip-accent">{modpack.loader}</span>
+            <span className="chip chip-strong">{modpack.loader}</span>
           </div>
         ) : modpack === null ? (
           <p className="error">Impossible de récupérer les informations du modpack. Vérifie ta connexion internet.</p>
@@ -68,7 +68,12 @@ export default function ServerPage({ server, account, modpack }: Props) {
       ) : (
         <div className="news-grid">
           {news.map((n, i) => (
-            <article key={i} className={`news-card${n.url ? ' clickable' : ''}`} onClick={() => n.url && window.launcher.app.openExternal(n.url)}>
+            <article
+              key={i}
+              className={`news-card${n.url ? ' clickable' : ''}`}
+              style={{ '--i': i } as CSSProperties}
+              onClick={() => n.url && window.launcher.app.openExternal(n.url)}
+            >
               {n.image && <img src={n.image} alt="" loading="lazy" />}
               <div className="news-body">
                 {n.date && <time>{formatDate(n.date)}</time>}

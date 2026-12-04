@@ -141,7 +141,7 @@ servers/
 | `newsUrl` | (optionnel) Actualités du serveur |
 | `icon` | (optionnel) Icône carrée ; sinon l'initiale du serveur sur sa couleur |
 | `background` | (optionnel) Image de fond de la page du serveur |
-| `color` | (optionnel) Couleur d'accent `#rrggbb` (page du serveur et bouton « Jouer ») ; blanc par défaut |
+| `color` | (optionnel) Couleur `#rrggbb` du serveur. Réservée pour plus tard : l'interface est volontairement en noir et blanc |
 | `links` | (optionnel) Site et Discord du serveur, en `https://` |
 | `menuLinks` | (optionnel) Jusqu'à 4 boutons ajoutés au menu Échap du jeu : `[{ "label": "Discord", "url": "https://…" }]` |
 | `discordClientId` | (optionnel) Application Discord propre au serveur (« Joue à DynastyMC ») au lieu de celle du studio |
@@ -291,7 +291,8 @@ Pour construire en local : `npm run dist:win`, `npm run dist:mac` ou `npm run di
 
 ## Personnaliser l'apparence
 
-- Couleurs : variables en haut de `src/renderer/src/styles.css`
+- Couleurs et animations : variables et réglages en haut de `src/renderer/src/styles.css` (noir et blanc ;
+  les animations sont désactivées si le système demande de réduire les animations)
 - Logo du studio : `src/renderer/src/assets/buildev-mark.png` (monogramme) et `buildev-wordmark.png` (logo complet)
 - Icône de l'application : `build/icon.png` et `resources/icon.png` (1024×1024)
 - Logo de l'écran de chargement du jeu : `resources/loading-logo.png` (blanc, fond transparent)

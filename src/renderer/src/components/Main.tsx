@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { AccountInfo, AppInfo, BackgroundState, GameState, ModpackInfo, ServerSummary, SkinInfo, UpdateState } from '../../../shared/ipc'
-import { accentStyle } from '../theme'
 import { errorMessage } from '../util'
 import Console from './Console'
 import CrashDialog from './CrashDialog'
@@ -90,7 +89,7 @@ export default function Main({ info, account, onLogout }: Props) {
   const busy = state.status === 'preparing' || state.status === 'running'
 
   return (
-    <div className="main" style={accentStyle(selected?.color)}>
+    <div className="main">
       <nav className="sidebar">
         <div className="sidebar-servers">
           {servers?.map((s) => (
@@ -156,6 +155,7 @@ export default function Main({ info, account, onLogout }: Props) {
             </button>
           </div>
         )}
+        <div className="page-transition" key={page === 'server' ? `server-${selectedId ?? ''}` : page}>
         {page === 'server' &&
           (serversError ? (
             <div className="page empty-state">
@@ -166,7 +166,7 @@ export default function Main({ info, account, onLogout }: Props) {
               </button>
             </div>
           ) : !servers ? (
-            <div className="splash">
+            <div className="center-loader">
               <div className="spinner" />
             </div>
           ) : !selected ? (
@@ -184,6 +184,7 @@ export default function Main({ info, account, onLogout }: Props) {
           <ProfilePage account={account} skin={skin} servers={servers ?? []} selectedId={selectedId} onRefreshSkin={() => loadSkin(true)} />
         )}
         {page === 'console' && <Console />}
+        </div>
       </section>
 
       {state.status === 'error' && state.crash && crashDismissed !== state && (

@@ -117,9 +117,11 @@ export default function PlayBar({ account, background, skin, state, server, serv
           <small>{activeName ? `${activeName} · ` : ''}cliquer pour fermer</small>
         </button>
       ) : preparing ? (
-        <button className="btn btn-play" onClick={() => window.launcher.game.kill()}>
-          <span>{pct !== null ? `${Math.floor(pct)} %` : '…'}</span>
-          <small>Annuler</small>
+        <button className="btn btn-play preparing" onClick={() => window.launcher.game.kill()}>
+          {/* Le bouton se remplit avec la progression ; le texte s'inverse là où le blanc passe. */}
+          <span className={`btn-play-fill${pct === null ? ' indeterminate' : ''}`} style={{ width: `${pct ?? 35}%` }} />
+          <span className="btn-play-text">{pct !== null ? `${Math.floor(pct)} %` : '…'}</span>
+          <small className="btn-play-text">Annuler</small>
         </button>
       ) : (
         <button className="btn btn-play" disabled={!server || modpack === undefined} onClick={() => server && window.launcher.game.play(server.id)}>
