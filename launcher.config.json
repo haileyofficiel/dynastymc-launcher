@@ -3,6 +3,7 @@
   "dataFolderName": "buildevstudios",
   "serversUrl": "https://raw.githubusercontent.com/haileyofficiel/dynastymc-launcher/main/servers/servers.json",
   "microsoftClientId": "8f0633b0-2e11-4059-9c99-b0e0aabefa15",
+  "discordClientId": "",
   "links": {
     "website": "",
     "discord": ""

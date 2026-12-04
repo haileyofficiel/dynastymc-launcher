@@ -5,7 +5,10 @@ import fr.buildevstudios.mod.BuildevMod;
 import fr.buildevstudios.mod.mixin.client.DisconnectedScreenAccessor;
 import fr.buildevstudios.mod.mixin.client.PauseScreenAccessor;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.ConfirmLinkScreen;
+import java.util.List;
 import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -76,5 +79,32 @@ public final class BuildevClient {
                 .build();
         event.removeListener(disconnect);
         event.addListener(quit);
+        addMenuLinks(event, pause, quit);
+    }
+
+    /** Ligne de boutons (Discord, site, boutique…) sous le menu Échap, définie dans servers.json. */
+    private static void addMenuLinks(ScreenEvent.Init.Post event, PauseScreen pause, Button quit) {
+        List<ClientSettings.MenuLink> links = ClientSettings.menuLinks();
+        if (links.isEmpty()) return;
+        int left = Integer.MAX_VALUE;
+        int right = Integer.MIN_VALUE;
+        int bottom = quit.getBottom();
+        for (var listener : event.getListenersList()) {
+            if (listener instanceof AbstractWidget w && w.visible) {
+                left = Math.min(left, w.getX());
+                right = Math.max(right, w.getRight());
+                bottom = Math.max(bottom, w.getBottom());
+            }
+        }
+        int gap = 4;
+        int total = right - left;
+        int width = (total - gap * (links.size() - 1)) / links.size();
+        int y = Math.min(bottom + 8, pause.height - 24);
+        for (int i = 0; i < links.size(); i++) {
+            ClientSettings.MenuLink link = links.get(i);
+            event.addListener(Button.builder(Component.literal(link.label()), ConfirmLinkScreen.confirmLink(pause, link.uri()))
+                    .bounds(left + i * (width + gap), y, width, 20)
+                    .build());
+        }
     }
 }

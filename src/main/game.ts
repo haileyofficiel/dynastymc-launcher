@@ -1,6 +1,9 @@
 import { app, type BrowserWindow } from 'electron'
 import type { ChildProcess } from 'node:child_process'
+import { readdir, readFile, stat } from 'node:fs/promises'
+import { analyzeCrash } from '../core/crash'
 import { prepareGame } from '../core/install'
+import { presetJvmArgs } from '../core/performance'
 import { launchGame, redactArgs, buildLaunchArgs, splitArgs, type LaunchOptions } from '../core/launch'
 import { downloadFile, fileSize } from '../core/http'
 import { gamePaths } from '../core/paths'
@@ -10,8 +13,21 @@ import { join } from 'node:path'
 import type { GameState, ModpackInfo } from '../shared/ipc'
 import { gameAccount } from './accounts'
 import { config, dataRoot } from './config'
+import { writeLoadingTheme } from './loadingTheme'
 import { getServer, loadManifest } from './servers'
 import { getSettings } from './settings'
+
+/** Appelé avant chaque lancement (ex. pour arrêter une mise à jour en arrière-plan). */
+let beforePlay: () => Promise<void> = async () => undefined
+export function setBeforePlay(fn: () => Promise<void>): void {
+  beforePlay = fn
+}
+
+/** Appelé quand le modpack d'un serveur est entièrement installé. */
+let afterPrepare: (serverId: string, version: string) => Promise<void> = async () => undefined
+export function setAfterPrepare(fn: (serverId: string, version: string) => Promise<void>): void {
+  afterPrepare = fn
+}
 
 type Emit = { state(s: GameState): void; log(line: string): void }
 
@@ -72,17 +88,51 @@ export async function modpackInfo(serverId: string): Promise<ModpackInfo | null>
 async function studioJvmArgs(server: ServerEntry, gameDir: string, target?: { address: string; port?: number }): Promise<string[]> {
   const args = [`-Dbuildev.title=${server.name}`, `-Dbuildev.serverName=${server.name}`]
   if (target) args.push(`-Dbuildev.server=${target.address}${target.port && target.port !== 25565 ? `:${target.port}` : ''}`)
+  if (server.menuLinks?.length) {
+    // JSON encodé en base64 : aucun souci de guillemets dans la ligne de commande, quel que soit le système.
+    args.push(`-Dbuildev.links=${Buffer.from(JSON.stringify(server.menuLinks)).toString('base64url')}`)
+  }
+  let iconPath: string | undefined
   if (server.icon) {
     const icon = join(gameDir, '.buildev', 'icon.png')
     try {
       await downloadFile({ url: server.icon, path: icon })
-      args.push(`-Dbuildev.icon=${icon}`)
+      iconPath = icon
     } catch {
       // Icône injoignable : on garde l'icône précédente si elle existe.
-      if ((await fileSize(icon)) !== null) args.push(`-Dbuildev.icon=${icon}`)
+      if ((await fileSize(icon)) !== null) iconPath = icon
+    }
+    if (iconPath) args.push(`-Dbuildev.icon=${iconPath}`)
+  }
+  // Écran de chargement aux couleurs du serveur.
+  await writeLoadingTheme(gameDir, server, iconPath).catch((err) => log(`[Launcher] Thème de chargement non écrit : ${err.message}`))
+  return args
+}
+
+/** Les réglages Java du profil, sauf si le modpack ou le joueur choisissent déjà un ramasse-miettes. */
+function performanceArgs(preset: Parameters<typeof presetJvmArgs>[0], others: string[]): string[] {
+  if (others.some((a) => /^-XX:\+Use\w+GC$/.test(a))) return []
+  return presetJvmArgs(preset)
+}
+
+/** Texte à analyser après un crash : fin des logs + rapport de crash ou de la JVM créé pendant la partie. */
+async function crashText(gameDir: string, startedAt: number): Promise<string> {
+  const parts = [logBuffer.slice(-600).join('\n')]
+  const candidates: { path: string; mtime: number }[] = []
+  for (const dir of [join(gameDir, 'crash-reports'), gameDir]) {
+    const names = await readdir(dir).catch(() => [] as string[])
+    for (const name of names) {
+      if (!/^crash-.*\.txt$|^hs_err_pid\d+\.log$/.test(name)) continue
+      const st = await stat(join(dir, name)).catch(() => null)
+      if (st && st.mtimeMs >= startedAt - 5000) candidates.push({ path: join(dir, name), mtime: st.mtimeMs })
     }
   }
-  return args
+  candidates.sort((a, b) => b.mtime - a.mtime)
+  for (const c of candidates.slice(0, 2)) {
+    parts.push((await readFile(c.path, 'utf8').catch(() => '')).slice(0, 200_000))
+    log(`[Launcher] Rapport de crash : ${c.path}`)
+  }
+  return parts.join('\n')
 }
 
 /**
@@ -99,6 +149,7 @@ async function skipFirstLaunchScreens(gameDir: string): Promise<void> {
 export async function play(win: BrowserWindow | null, serverId: string, opts: { repair?: boolean } = {}): Promise<void> {
   if (state.status === 'preparing' || state.status === 'running') return
   abort = new AbortController()
+  await beforePlay()
   try {
     setState({ status: 'preparing', serverId, progress: { phase: 'version', label: 'Connexion…' } })
     const account = await gameAccount()
@@ -115,6 +166,7 @@ export async function play(win: BrowserWindow | null, serverId: string, opts: { 
       onProgress: (progress) => setState({ status: 'preparing', serverId, progress })
     })
 
+    await afterPrepare(server.id, manifest.version).catch(() => undefined)
     await skipFirstLaunchScreens(p.game)
     const target = manifest.server
     const launch: LaunchOptions = {
@@ -128,7 +180,12 @@ export async function play(win: BrowserWindow | null, serverId: string, opts: { 
       librariesDir: p.libraries,
       nativesDir: prepared.nativesDir,
       memory: { minMb: Math.min(1024, settings.memoryMb), maxMb: settings.memoryMb },
-      extraJvmArgs: [...(manifest.jvmArgs ?? []), ...splitArgs(settings.jvmArgs), ...(await studioJvmArgs(server, p.game, target))],
+      extraJvmArgs: [
+        ...performanceArgs(settings.perfPreset, [...(manifest.jvmArgs ?? []), ...splitArgs(settings.jvmArgs)]),
+        ...(manifest.jvmArgs ?? []),
+        ...splitArgs(settings.jvmArgs),
+        ...(await studioJvmArgs(server, p.game, target))
+      ],
       resolution: { width: settings.width, height: settings.height, fullscreen: settings.fullscreen },
       // Le jeu rejoint toujours le serveur du studio (le mod Buildev bloque les autres serveurs).
       server: target,
@@ -153,17 +210,20 @@ export async function play(win: BrowserWindow | null, serverId: string, opts: { 
       setState({ status: 'error', serverId, message: `Impossible de démarrer Java : ${err.message}` })
       win?.show()
     })
-    child.on('close', (code) => {
+    let killedByUser = false
+    killRequested = () => {
+      killedByUser = true
+    }
+    child.on('close', async (code) => {
       child = null
+      killRequested = () => undefined
       log(`[Launcher] Jeu fermé (code ${code})`)
       win?.show()
-      // Un arrêt rapide avec un code d'erreur est presque toujours un crash au démarrage.
-      if (code && code !== 0 && Date.now() - startedAt < 5 * 60 * 1000) {
-        setState({
-          status: 'error',
-          serverId,
-          message: `Le jeu s'est arrêté de façon inattendue (code ${code}). Consulte la console pour les détails.`
-        })
+      // Un code d'erreur (hors fermeture demandée depuis le launcher) signale un crash : on le diagnostique.
+      if (code && code !== 0 && !killedByUser) {
+        const diagnosis = analyzeCrash(await crashText(p.game, startedAt), code)
+        log(`[Launcher] Diagnostic : ${diagnosis.title}${diagnosis.evidence ? ` (${diagnosis.evidence})` : ''}`)
+        setState({ status: 'error', serverId, message: diagnosis.title, crash: diagnosis })
       } else {
         setState({ status: 'idle' })
       }
@@ -177,7 +237,10 @@ export async function play(win: BrowserWindow | null, serverId: string, opts: { 
   }
 }
 
+let killRequested: () => void = () => undefined
+
 export function killGame(): void {
   abort?.abort(new Error('Annulé'))
+  killRequested()
   child?.kill()
 }

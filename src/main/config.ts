@@ -8,6 +8,8 @@ export interface LauncherConfig {
   /** Liste des serveurs du studio (servers/servers.json). */
   serversUrl: string
   microsoftClientId: string
+  /** Application Discord pour Rich Presence (vide = désactivé). */
+  discordClientId?: string
   links: { website?: string; discord?: string }
 }
 

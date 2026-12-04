@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react'
-import type { AccountInfo, AppInfo, ModpackInfo, ServerSummary, Settings } from '../../../shared/ipc'
+import type { AccountInfo, AppInfo, ModpackInfo, PerfPreset, ServerSummary, Settings } from '../../../shared/ipc'
+
+const PRESETS: { id: Exclude<PerfPreset, 'custom'>; label: string; description: string; icon: string }[] = [
+  { id: 'low', label: 'PC modeste', description: 'Moins de mémoire, réglages économes', icon: 'M4 18h16M7 14h3v4H7zM14 10h3v8h-3z' },
+  { id: 'balanced', label: 'Équilibré', description: 'Le bon choix pour la plupart des PC', icon: 'M4 18h16M5 14h3v4H5zM10.5 10h3v8h-3zM16 6h3v12h-3z' },
+  { id: 'high', label: 'Performant', description: 'Plus de mémoire, pauses quasi nulles', icon: 'M13 2 4 14h7l-1 8 9-12h-7z' }
+]
 
 interface Props {
   info: AppInfo
@@ -37,6 +43,31 @@ export default function SettingsPage({ info, account, server, modpack, busy, onL
         <h2>Réglages</h2>
         <span className={`saved${saved ? ' visible' : ''}`}>Enregistré</span>
       </div>
+
+      <section className="card">
+        <h3>Profil de performance</h3>
+        <p className="muted">Mémoire et réglages Java adaptés à ton ordinateur. Tu peux toujours ajuster la mémoire ensuite.</p>
+        <div className="preset-grid">
+          {PRESETS.map((p) => (
+            <button
+              key={p.id}
+              className={`preset${settings.perfPreset === p.id ? ' active' : ''}`}
+              onClick={async () => {
+                setSettings(await window.launcher.performance.apply(p.id))
+                setSaved(true)
+                setTimeout(() => setSaved(false), 1500)
+              }}
+            >
+              <svg viewBox="0 0 24 24">
+                <path d={p.icon} />
+              </svg>
+              <strong>{p.label}</strong>
+              <span>{p.description}</span>
+            </button>
+          ))}
+        </div>
+        {settings.perfPreset === 'custom' && <p className="muted small">Profil personnalisé : seuls tes arguments Java sont utilisés.</p>}
+      </section>
 
       <section className="card">
         <h3>Mémoire</h3>
@@ -111,13 +142,29 @@ export default function SettingsPage({ info, account, server, modpack, busy, onL
       </section>
 
       <section className="card">
+        <h3>Launcher</h3>
+        <label className="toggle">
+          <input type="checkbox" checked={settings.backgroundUpdates} onChange={(e) => update({ backgroundUpdates: e.target.checked })} />
+          Télécharger les mises à jour du jeu en arrière-plan
+        </label>
+        <label className="toggle">
+          <input type="checkbox" checked={settings.closeToTray} onChange={(e) => update({ closeToTray: e.target.checked })} />
+          Garder le launcher dans la zone de notification quand je le ferme
+        </label>
+        <label className="toggle">
+          <input type="checkbox" checked={settings.discordPresence} onChange={(e) => update({ discordPresence: e.target.checked })} />
+          Afficher ce à quoi je joue sur Discord
+        </label>
+      </section>
+
+      <section className="card">
         <h3>Avancé</h3>
         <label>
           Arguments Java supplémentaires
           <input
             type="text"
             value={settings.jvmArgs}
-            placeholder="-XX:+UseG1GC"
+            placeholder="Laisser vide sauf besoin particulier"
             onChange={(e) => setSettings({ ...settings, jvmArgs: e.target.value })}
             onBlur={() => update({ jvmArgs: settings.jvmArgs })}
           />

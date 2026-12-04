@@ -25,6 +25,10 @@ export interface ServerEntry {
    * Ex. http://play.dynastymc.fr:25580/stats/{uuid}
    */
   statsUrl?: string
+  /** Boutons ajoutés au menu Échap du jeu (4 au maximum). */
+  menuLinks?: { label: string; url: string }[]
+  /** Application Discord propre au serveur pour Rich Presence (sinon celle du studio). */
+  discordClientId?: string
   /** Masque le serveur sans le supprimer (ex. pendant une maintenance). */
   hidden?: boolean
 }
@@ -57,6 +61,15 @@ export function validateServerList(raw: unknown): ServerList {
     if (s.statsUrl !== undefined && (typeof s.statsUrl !== 'string' || !URL_RE.test(s.statsUrl) || !s.statsUrl.includes('{uuid}'))) {
       fail(`statsUrl invalide pour ${s.id} (doit contenir {uuid})`)
     }
+    if (s.menuLinks !== undefined) {
+      if (!Array.isArray(s.menuLinks) || s.menuLinks.length > 4) fail(`menuLinks invalide pour ${s.id} (4 liens au maximum)`)
+      for (const l of s.menuLinks) {
+        if (!l || typeof l.label !== 'string' || !l.label || l.label.length > 24 || typeof l.url !== 'string' || !/^https:\/\//i.test(l.url)) {
+          fail(`lien de menu invalide pour ${s.id} (libellé de 24 caractères max, adresse en https://)`)
+        }
+      }
+    }
+    if (s.discordClientId !== undefined && !/^\d{15,25}$/.test(String(s.discordClientId))) fail(`discordClientId invalide pour ${s.id}`)
     if (s.color !== undefined && !/^#[0-9a-f]{6}$/i.test(s.color)) fail(`couleur invalide pour ${s.id} (format #rrggbb)`)
     for (const [k, v] of Object.entries(s.links ?? {})) {
       if (typeof v !== 'string' || !/^https:\/\//i.test(v)) fail(`lien ${k} invalide pour ${s.id}`)

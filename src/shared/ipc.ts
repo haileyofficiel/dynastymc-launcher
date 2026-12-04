@@ -1,6 +1,10 @@
 /** Types partagés entre le processus principal et l'interface. */
 
+export type PerfPreset = 'low' | 'balanced' | 'high' | 'custom'
+
 export interface Settings {
+  /** Profil de performance (réglages Java). « custom » : seulement les arguments saisis. */
+  perfPreset: PerfPreset
   /** Mémoire maximale allouée au jeu, en Mo. */
   memoryMb: number
   jvmArgs: string
@@ -13,7 +17,29 @@ export interface Settings {
   javaPath: string
   /** Dernier serveur sélectionné. */
   selectedServer: string
+  /** Télécharger les mises à jour des modpacks pendant que le launcher est ouvert. */
+  backgroundUpdates: boolean
+  /** Afficher l'activité sur Discord. */
+  discordPresence: boolean
+  /** La croix de la fenêtre réduit le launcher dans la zone de notification. */
+  closeToTray: boolean
 }
+
+/** Diagnostic de l'assistant de crash. */
+export interface CrashInfo {
+  title: string
+  explanation: string
+  actions: ('repair' | 'settings' | 'console' | 'drivers')[]
+  evidence?: string
+}
+
+/** Mise à jour d'un modpack en arrière-plan. */
+export type BackgroundState =
+  | { status: 'idle' }
+  | { status: 'checking'; serverId: string }
+  | { status: 'downloading'; serverId: string; percent: number | null }
+  | { status: 'ready'; serverId: string; version: string }
+  | { status: 'error'; serverId: string; message: string }
 
 export interface AccountInfo {
   uuid: string
@@ -36,7 +62,7 @@ export type GameState =
   | { status: 'idle' }
   | { status: 'preparing'; serverId: string; progress: PlayProgress }
   | { status: 'running'; serverId: string; startedAt: number }
-  | { status: 'error'; serverId: string; message: string }
+  | { status: 'error'; serverId: string; message: string; crash?: CrashInfo }
 
 /** Serveur du studio, tel qu'affiché dans le launcher. */
 export interface ServerSummary {
@@ -153,6 +179,13 @@ export interface LauncherApi {
   }
   news: {
     list(serverId: string): Promise<NewsItem[]>
+  }
+  background: {
+    state(): Promise<BackgroundState>
+    onState(cb: (s: BackgroundState) => void): () => void
+  }
+  performance: {
+    apply(preset: PerfPreset): Promise<Settings>
   }
   updates: {
     onState(cb: (s: UpdateState) => void): () => void

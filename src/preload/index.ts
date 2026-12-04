@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
-import type { GameState, LauncherApi, UpdateState } from '../shared/ipc'
+import type { BackgroundState, GameState, LauncherApi, UpdateState } from '../shared/ipc'
 
 function subscribe<T>(channel: string, cb: (payload: T) => void): () => void {
   const listener = (_e: IpcRendererEvent, payload: T) => cb(payload)
@@ -46,6 +46,13 @@ const api: LauncherApi = {
   },
   news: {
     list: (serverId) => ipcRenderer.invoke('news:list', serverId)
+  },
+  background: {
+    state: () => ipcRenderer.invoke('background:state'),
+    onState: (cb) => subscribe<BackgroundState>('background:state', cb)
+  },
+  performance: {
+    apply: (preset) => ipcRenderer.invoke('performance:apply', preset)
   },
   updates: {
     onState: (cb) => subscribe<UpdateState>('updates:state', cb),

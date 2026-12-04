@@ -3,20 +3,50 @@ import { mkdir } from 'node:fs/promises'
 import { totalmem } from 'node:os'
 import { join } from 'node:path'
 import { fetchJson, setFetch } from '../core/http'
+import { presetMemoryMb, type PerfPreset } from '../core/performance'
 import { pingServer } from '../core/ping'
-import type { AppInfo, GameState, NewsItem, ServerInfo, ServerSummary, Settings, UpdateState } from '../shared/ipc'
+import type { ServerEntry } from '../core/servers'
+import type { AppInfo, BackgroundState, GameState, NewsItem, ServerInfo, ServerSummary, Settings, UpdateState } from '../shared/ipc'
 import { currentAccount, loginOffline, loginWithMicrosoft, logout } from './accounts'
+import { backgroundState, checkNow, markInstalled, startBackgroundUpdates, stopBackground, stopBackgroundUpdates } from './background'
 import { config, devOfflineAllowed, microsoftConfigured } from './config'
-import { gameState, instancePaths, killGame, modpackInfo, play, recentLogs, setGameEmitter } from './game'
+import { gameState, instancePaths, killGame, modpackInfo, play, recentLogs, setAfterPrepare, setBeforePlay, setGameEmitter } from './game'
+import { stopPresence, updatePresence } from './presence'
 import { getServer, listServers, loadManifest } from './servers'
 import { getSkin, getStats } from './profile'
-import { getSettings, updateSettings } from './settings'
+import { getSettings, totalMemoryMb, updateSettings } from './settings'
+import { createTray, destroyTray, notify, updateTrayMenu } from './tray'
 import { initUpdater, installUpdate } from './updater'
 
 // net.fetch passe par la pile réseau de Chromium : proxys système et certificats de l'OS sont respectés.
 setFetch((input, init) => net.fetch(input as string, init))
 
 let win: BrowserWindow | null = null
+/** Vrai quand le joueur quitte vraiment (menu de la zone de notification, mise à jour…). */
+let quitting = false
+let trayHintShown = false
+let selectedServer: ServerEntry | null = null
+
+function showWindow() {
+  if (!win) return
+  if (win.isMinimized()) win.restore()
+  win.show()
+  win.focus()
+}
+
+async function refreshSelectedServer(): Promise<void> {
+  const id = getSettings().selectedServer
+  const servers = await listServers().catch(() => [])
+  selectedServer = servers.find((s) => s.id === id) ?? servers[0] ?? null
+  updateTrayMenu()
+}
+
+/** Activité Discord du joueur : serveur en cours de jeu, sinon serveur sélectionné. */
+async function refreshPresence(state: GameState = gameState()): Promise<void> {
+  let server = selectedServer
+  if ('serverId' in state) server = await getServer(state.serverId).catch(() => selectedServer)
+  updatePresence(state, server)
+}
 
 function send(channel: string, payload: unknown) {
   if (win && !win.isDestroyed()) win.webContents.send(channel, payload)
@@ -41,6 +71,17 @@ function createWindow() {
     }
   })
   win.once('ready-to-show', () => win?.show())
+
+  // La croix réduit le launcher dans la zone de notification (si le réglage est actif).
+  win.on('close', (e) => {
+    if (quitting || !getSettings().closeToTray) return
+    e.preventDefault()
+    win?.hide()
+    if (!trayHintShown) {
+      trayHintShown = true
+      notify(config.name, 'Le launcher reste ouvert dans la zone de notification pour préparer tes mises à jour.', win)
+    }
+  })
 
   // L'interface ne navigue jamais ailleurs ; les liens s'ouvrent dans le navigateur.
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -101,7 +142,26 @@ function registerIpc() {
   ipcMain.handle('auth:logout', () => logout())
 
   ipcMain.handle('settings:get', () => getSettings())
-  ipcMain.handle('settings:set', (_e, patch: Partial<Settings>) => updateSettings(patch ?? {}))
+  ipcMain.handle('settings:set', async (_e, patch: Partial<Settings>) => {
+    const next = await updateSettings(patch ?? {})
+    if (patch && ('selectedServer' in patch || 'discordPresence' in patch)) {
+      await refreshSelectedServer()
+      void refreshPresence()
+    }
+    if (patch?.backgroundUpdates) checkNow()
+    return next
+  })
+
+  // Profil de performance : réglages Java + mémoire conseillée pour le serveur sélectionné.
+  ipcMain.handle('performance:apply', async (_e, preset: unknown) => {
+    if (!['low', 'balanced', 'high', 'custom'].includes(String(preset))) throw new Error('Profil inconnu')
+    const p = preset as PerfPreset
+    if (p === 'custom') return updateSettings({ perfPreset: p })
+    const recommended = selectedServer ? (await modpackInfo(selectedServer.id))?.recommendedMemoryMb : undefined
+    return updateSettings({ perfPreset: p, memoryMb: presetMemoryMb(p, totalMemoryMb(), recommended) })
+  })
+
+  ipcMain.handle('background:state', () => backgroundState())
 
   ipcMain.handle('game:modpack', (_e, id: unknown) => modpackInfo(serverId(id)))
   ipcMain.handle('game:play', (_e, id: unknown, opts: { repair?: boolean } | undefined) => {
@@ -147,27 +207,81 @@ function registerIpc() {
   ipcMain.on('updates:install', () => installUpdate())
 }
 
+/** Prévient le joueur quand le serveur sélectionné revient en ligne (launcher en arrière-plan). */
+function watchServerStatus(): void {
+  let wasOnline: boolean | null = null
+  let serverIdWatched: string | null = null
+  setInterval(async () => {
+    const server = selectedServer
+    if (!server) return
+    if (server.id !== serverIdWatched) {
+      serverIdWatched = server.id
+      wasOnline = null
+    }
+    let online = false
+    try {
+      const manifest = await loadManifest(server)
+      if (manifest.server) {
+        await pingServer(manifest.server.address, manifest.server.port)
+        online = true
+      }
+    } catch {
+      online = false
+    }
+    if (wasOnline === false && online && !win?.isFocused()) notify(`${server.name} est en ligne`, 'Le serveur est de nouveau accessible. Bon jeu !', win)
+    wasOnline = online
+  }, 2 * 60 * 1000)
+}
+
 // Une seule instance du launcher à la fois.
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
-  app.on('second-instance', () => {
-    if (win) {
-      if (win.isMinimized()) win.restore()
-      win.show()
-      win.focus()
-    }
+  app.on('second-instance', showWindow)
+  app.on('before-quit', () => {
+    quitting = true
   })
 
   app.whenReady().then(() => {
     app.setAppUserModelId('fr.buildevstudios.launcher')
     registerIpc()
     setGameEmitter({
-      state: (s: GameState) => send('game:state', s),
+      state: (s: GameState) => {
+        send('game:state', s)
+        updateTrayMenu()
+        void refreshPresence(s)
+        // Crash pendant que le launcher est caché : on prévient le joueur.
+        if (s.status === 'error' && s.crash && !win?.isVisible()) notify(s.crash.title, s.crash.explanation, win)
+      },
       log: (line: string) => send('game:log', line)
     })
+    // Avant de lancer le jeu, on arrête une éventuelle mise à jour en arrière-plan (elle reprendra au lancement).
+    setBeforePlay(stopBackground)
+    setAfterPrepare((id, version) => markInstalled(id, version))
     createWindow()
+    createTray({
+      show: showWindow,
+      play: () => selectedServer && void play(win, selectedServer.id),
+      quit: () => {
+        quitting = true
+        app.quit()
+      },
+      serverName: () => selectedServer?.name ?? null,
+      busy: () => ['preparing', 'running'].includes(gameState().status)
+    })
+    void refreshSelectedServer().then(() => refreshPresence())
+    startBackgroundUpdates(
+      (s: BackgroundState) => send('background:state', s),
+      (name, version) => notify(`${name} est à jour`, `La version ${version} du modpack est téléchargée. Tu peux jouer !`, win)
+    )
+    watchServerStatus()
     initUpdater((s: UpdateState) => send('updates:state', s))
+  })
+
+  app.on('will-quit', () => {
+    stopBackgroundUpdates()
+    stopPresence()
+    destroyTray()
   })
 
   app.on('window-all-closed', () => {

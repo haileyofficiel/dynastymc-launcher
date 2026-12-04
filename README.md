@@ -14,7 +14,12 @@ de ce serveur, puis l'y connecte directement.
 - Réglages : mémoire, résolution, arguments Java, bouton « Vérifier et réparer »
 - **Profil du joueur** : aperçu 3D du skin (et de la cape), statistiques de jeu par serveur
 - **Jeu verrouillé** sur le serveur du studio grâce au mod Buildev (voir plus bas)
-- Console du jeu intégrée, détection des crashs
+- **Assistant de crash** : reconnaît les erreurs courantes (mémoire, pilotes graphiques, fichiers abîmés, mod en panne…) et explique quoi faire
+- **Profils de performance** (PC modeste, Équilibré, Performant) : mémoire et réglages Java adaptés à l'ordinateur
+- **Mises à jour en arrière-plan** : le modpack se télécharge pendant que le launcher est ouvert, « Jouer » est instantané
+- **Zone de notification** : le launcher reste disponible près de l'horloge et prévient (mise à jour prête, serveur de nouveau en ligne, crash)
+- **Discord Rich Presence** : « Joue à Buildev Studios — Sur DynastyMC » sur le profil Discord du joueur
+- Console du jeu intégrée
 - Mises à jour automatiques du launcher via GitHub Releases
 - Windows, macOS et Linux
 
@@ -58,7 +63,19 @@ Autres variables utiles en développement uniquement :
 | `dataFolderName` | Nom du dossier du jeu (`%APPDATA%\.buildevstudios` sous Windows, `~/.buildevstudios` sous Linux, `~/Library/Application Support/buildevstudios` sous macOS) |
 | `serversUrl` | URL de la liste des serveurs (`servers/servers.json`) |
 | `microsoftClientId` | ID de l'application Azure pour la connexion Microsoft |
+| `discordClientId` | ID de l'application Discord pour Rich Presence (vide = désactivé) |
 | `links` | Site web et Discord du studio (affichés dans la barre latérale s'ils sont remplis, en `https://`) |
+
+## Discord Rich Presence
+
+1. Va sur le [portail développeur Discord](https://discord.com/developers/applications) → **New Application**.
+   Le nom de l'application est ce qui s'affiche sur le profil des joueurs (« Joue à **Buildev Studios** »).
+2. Copie l'**Application ID** dans `discordClientId` de `launcher.config.json`.
+3. L'icône du serveur (`icon` dans `servers.json`) est utilisée comme image. Les boutons affichés sont les
+   liens `discord` et `website` du serveur.
+
+Pour qu'un serveur s'affiche sous son propre nom (« Joue à **DynastyMC** »), crée une seconde application
+et mets son ID dans `discordClientId` de ce serveur, dans `servers.json`.
 
 ## Connexion Microsoft (obligatoire avant la mise en ligne)
 
@@ -126,6 +143,8 @@ servers/
 | `background` | (optionnel) Image de fond de la page du serveur |
 | `color` | (optionnel) Couleur d'accent `#rrggbb` (page du serveur et bouton « Jouer ») ; blanc par défaut |
 | `links` | (optionnel) Site et Discord du serveur, en `https://` |
+| `menuLinks` | (optionnel) Jusqu'à 4 boutons ajoutés au menu Échap du jeu : `[{ "label": "Discord", "url": "https://…" }]` |
+| `discordClientId` | (optionnel) Application Discord propre au serveur (« Joue à DynastyMC ») au lieu de celle du studio |
 | `statsUrl` | (optionnel) API des statistiques du mod Buildev, avec `{uuid}` (ex. `http://play.dynastymc.fr:25580/stats/{uuid}`) |
 | `hidden` | (optionnel) `true` pour masquer le serveur sans le supprimer |
 
@@ -207,7 +226,11 @@ Il est déjà inclus dans le modpack DynastyMC (`servers/dynastymc/files/mods/bu
 - le jeu rejoint directement le serveur : pas de menu principal, de solo, de multijoueur ni de Realms ;
 - dans le menu Échap, « Se déconnecter » devient « Quitter le jeu » ;
 - après une déconnexion ou une expulsion, un écran propose seulement « Se reconnecter », « Options » ou « Quitter » ;
-- la fenêtre du jeu porte le nom et l'icône du serveur.
+- la fenêtre du jeu porte le nom et l'icône du serveur ;
+- le menu Échap affiche les liens `menuLinks` du serveur (Discord, site, boutique…).
+
+L'**écran de chargement** du jeu est aussi aux couleurs du serveur (fond teinté avec `color`, logo Buildev Studios
+et nom du serveur à la place du renard de NeoForge) : le launcher écrit un thème NeoForge dans `config/fml/` avant chaque lancement.
 
 **Sur le serveur** (Arclight/NeoForge), mets le même fichier dans le dossier `mods/` du serveur. Au premier
 démarrage, il crée `config/buildev-server.properties` :
@@ -268,6 +291,7 @@ Pour construire en local : `npm run dist:win`, `npm run dist:mac` ou `npm run di
 - Couleurs : variables en haut de `src/renderer/src/styles.css`
 - Logo du studio : `src/renderer/src/assets/buildev-mark.png` (monogramme) et `buildev-wordmark.png` (logo complet)
 - Icône de l'application : `build/icon.png` et `resources/icon.png` (1024×1024)
+- Logo de l'écran de chargement du jeu : `resources/loading-logo.png` (blanc, fond transparent)
 
 ## Tests
 

@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
-import type { AccountInfo, GameState, ModpackInfo, ServerInfo, ServerSummary } from '../../../shared/ipc'
+import type { AccountInfo, BackgroundState, GameState, ModpackInfo, ServerInfo, ServerSummary } from '../../../shared/ipc'
 import { formatBytes } from '../util'
 import SkinHead from './SkinHead'
 
 interface Props {
   account: AccountInfo
+  /** Mise à jour du modpack en arrière-plan. */
+  background: BackgroundState
   /** Skin du joueur (data URL), pour afficher sa tête. */
   skin: string | null
   state: GameState
@@ -23,7 +25,7 @@ function percent(state: GameState): number | null {
   return null
 }
 
-export default function PlayBar({ account, skin, state, server, servers, modpack, onShowConsole }: Props) {
+export default function PlayBar({ account, background, skin, state, server, servers, modpack, onShowConsole }: Props) {
   const [status, setStatus] = useState<ServerInfo | null>(null)
 
   // Statut du serveur sélectionné, rafraîchi toutes les 30 secondes.
@@ -95,6 +97,15 @@ export default function PlayBar({ account, skin, state, server, servers, modpack
                     ? `${status.players} / ${status.maxPlayers} joueurs en ligne`
                     : 'Serveur hors ligne'}
               </span>
+              {'serverId' in background && background.serverId === server.id && (
+                <span className={`bg-update ${background.status}`}>
+                  {background.status === 'checking' && 'Recherche de mises à jour…'}
+                  {background.status === 'downloading' &&
+                    `Mise à jour en arrière-plan${background.percent !== null ? ` · ${background.percent} %` : '…'}`}
+                  {background.status === 'ready' && `✓ Prêt à jouer · modpack ${background.version}`}
+                  {background.status === 'error' && 'Mise à jour en attente (connexion ?)'}
+                </span>
+              )}
             </div>
           </div>
         ) : null}

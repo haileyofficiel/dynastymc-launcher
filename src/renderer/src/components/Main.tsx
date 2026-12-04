@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { AccountInfo, AppInfo, GameState, ModpackInfo, ServerSummary, SkinInfo, UpdateState } from '../../../shared/ipc'
+import type { AccountInfo, AppInfo, BackgroundState, GameState, ModpackInfo, ServerSummary, SkinInfo, UpdateState } from '../../../shared/ipc'
 import { accentStyle } from '../theme'
 import { errorMessage } from '../util'
 import Console from './Console'
+import CrashDialog from './CrashDialog'
 import PlayBar from './PlayBar'
 import ProfilePage from './ProfilePage'
 import ServerIcon from './ServerIcon'
@@ -26,6 +27,8 @@ export default function Main({ info, account, onLogout }: Props) {
   const [modpack, setModpack] = useState<ModpackInfo | null | undefined>(undefined)
   const [update, setUpdate] = useState<UpdateState>({ status: 'none' })
   const [skin, setSkin] = useState<SkinInfo | null>(null)
+  const [background, setBackground] = useState<BackgroundState>({ status: 'idle' })
+  const [crashDismissed, setCrashDismissed] = useState<GameState | null>(null)
 
   const loadSkin = useCallback((force = false) => {
     window.launcher.profile
@@ -52,9 +55,12 @@ export default function Main({ info, account, onLogout }: Props) {
     window.launcher.game.state().then(setState)
     const offState = window.launcher.game.onState(setState)
     const offUpdate = window.launcher.updates.onState(setUpdate)
+    window.launcher.background.state().then(setBackground)
+    const offBackground = window.launcher.background.onState(setBackground)
     return () => {
       offState()
       offUpdate()
+      offBackground()
     }
   }, [loadServers, loadSkin])
 
@@ -180,7 +186,27 @@ export default function Main({ info, account, onLogout }: Props) {
         {page === 'console' && <Console />}
       </section>
 
-      <PlayBar account={account} skin={skin?.skin ?? null} state={state} server={selected} servers={servers ?? []} modpack={modpack} onShowConsole={() => setPage('console')} />
+      {state.status === 'error' && state.crash && crashDismissed !== state && (
+        <CrashDialog
+          crash={state.crash}
+          serverName={servers?.find((s) => s.id === state.serverId)?.name ?? ''}
+          onRepair={() => {
+            setCrashDismissed(state)
+            window.launcher.game.play(state.serverId, { repair: true })
+          }}
+          onSettings={() => {
+            setCrashDismissed(state)
+            setPage('settings')
+          }}
+          onConsole={() => {
+            setCrashDismissed(state)
+            setPage('console')
+          }}
+          onClose={() => setCrashDismissed(state)}
+        />
+      )}
+
+      <PlayBar account={account} background={background} skin={skin?.skin ?? null} state={state} server={selected} servers={servers ?? []} modpack={modpack} onShowConsole={() => setPage('console')} />
     </div>
   )
 }
