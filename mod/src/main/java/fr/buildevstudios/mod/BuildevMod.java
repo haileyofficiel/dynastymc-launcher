@@ -1,5 +1,7 @@
 package fr.buildevstudios.mod;
 
+import fr.buildevstudios.mod.kingdoms.KingdomsNetwork;
+import fr.buildevstudios.mod.kingdoms.server.KingdomsService;
 import fr.buildevstudios.mod.server.ServerSettings;
 import fr.buildevstudios.mod.server.StatsHttpServer;
 import net.minecraft.network.FriendlyByteBuf;
@@ -52,7 +54,17 @@ public final class BuildevMod {
             PayloadRegistrar registrar = event.registrar("1");
             if (!required) registrar = registrar.optional();
             registrar.configurationToClient(HelloPayload.TYPE, HelloPayload.CODEC, (payload, context) -> {});
+            // Interface des royaumes. Les gestionnaires côté joueur sont des lambdas : la classe cliente
+            // n'est chargée qu'à la réception, jamais sur un serveur dédié.
+            registrar.playToServer(KingdomsNetwork.Request.TYPE, KingdomsNetwork.Request.CODEC, KingdomsService::handleRequest);
+            registrar.playToServer(KingdomsNetwork.ActionPayload.TYPE, KingdomsNetwork.ActionPayload.CODEC, KingdomsService::handleAction);
+            registrar.playToClient(KingdomsNetwork.SnapshotPayload.TYPE, KingdomsNetwork.SnapshotPayload.CODEC,
+                    (payload, context) -> fr.buildevstudios.mod.client.KingdomsClient.handleSnapshot(payload, context));
+            registrar.playToClient(KingdomsNetwork.ResultPayload.TYPE, KingdomsNetwork.ResultPayload.CODEC,
+                    (payload, context) -> fr.buildevstudios.mod.client.KingdomsClient.handleResult(payload, context));
         });
+
+        if (dist.isDedicatedServer()) KingdomsService.init();
 
         if (settings != null && settings.statsEnabled()) {
             StatsHttpServer stats = new StatsHttpServer(settings);

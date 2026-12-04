@@ -143,7 +143,7 @@ async function skipFirstLaunchScreens(gameDir: string): Promise<void> {
   const options = join(gameDir, 'options.txt')
   if ((await fileSize(options)) !== null) return
   await mkdir(gameDir, { recursive: true })
-  await writeFile(options, 'onboardAccessibility:false\n')
+  await writeFile(options, 'onboardAccessibility:false\ntutorialStep:none\n')
 }
 
 export async function play(win: BrowserWindow | null, serverId: string, opts: { repair?: boolean } = {}): Promise<void> {

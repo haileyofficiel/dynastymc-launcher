@@ -36,13 +36,18 @@ public final class BuildevClient {
     /** Vrai quand le joueur a demandé à quitter : on laisse alors le jeu se fermer normalement. */
     static volatile boolean quitting;
 
-    public BuildevClient() {
+    public BuildevClient(net.neoforged.bus.api.IEventBus modBus) {
+        // Interface des royaumes (/royaumes, /villes, touche K) : disponible même hors du serveur du studio.
+        KingdomsClient.register(modBus);
         if (!ClientSettings.locked()) {
             BuildevMod.LOGGER.info("Aucun serveur transmis par le launcher : jeu non verrouillé");
             return;
         }
         NeoForge.EVENT_BUS.addListener(ScreenEvent.Opening.class, BuildevClient::onScreenOpening);
         NeoForge.EVENT_BUS.addListener(ScreenEvent.Init.Post.class, BuildevClient::onScreenInit);
+        // Pas de tutoriel « Bougez avec Z, Q, S et D » par-dessus les interfaces du serveur.
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn.class,
+                e -> Minecraft.getInstance().getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE));
     }
 
     public static void quitGame() {

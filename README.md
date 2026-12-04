@@ -233,7 +233,8 @@ L'**écran de chargement** du jeu est remplacé par un fond noir avec le logo Bu
 (sans barres de progression ni textes). Le mod prolonge cet écran pendant la **connexion au serveur et le
 chargement du terrain** : même logo, au même endroit, avec l'étape en cours en dessous (« CONNEXION AU SERVEUR »,
 « CHARGEMENT DU TERRAIN »…, police Montserrat) et une fine barre animée. Les voyages par portail gardent
-l'animation de Minecraft. La police Montserrat est sous licence SIL Open Font License (incluse dans le mod). : le launcher écrit un thème NeoForge dans `config/fml/` avant chaque lancement.
+l'animation de Minecraft. Le launcher écrit pour cela un thème NeoForge dans `config/fml/` avant chaque lancement. La police Montserrat est
+sous licence SIL Open Font License (incluse dans le mod).
 
 **Sur le serveur** (Arclight/NeoForge), mets le même fichier dans le dossier `mods/` du serveur. Au premier
 démarrage, il crée `config/buildev-server.properties` :
@@ -247,6 +248,35 @@ démarrage, il crée `config/buildev-server.properties` :
 L'adresse de l'API se déclare dans `servers/servers.json` (`statsUrl`), par exemple
 `http://play.dynastymc.fr:25580/stats/{uuid}`. L'API est en lecture seule et ne donne que des statistiques
 de jeu (temps de jeu, morts, éliminations, blocs minés, distance, sauts).
+
+### Interface des royaumes et des villes (Towny)
+
+Le mod ajoute une interface plein écran, sobre, en noir et blanc, pour les royaumes (nations) et les villes
+de **Towny**. Elle s'ouvre avec la touche **K** (modifiable dans les contrôles), ou avec les commandes
+**`/royaumes`** et **`/villes`**.
+
+- **Accueil** : ta ville, ton royaume, ton solde, tes invitations (accepter / refuser) et les actions utiles
+  (fonder une ville ou un royaume, aller à ta ville, quitter…), plus les chiffres du monde.
+- **Royaumes** et **Villes** : listes avec recherche (il suffit de taper au clavier) et tri (population,
+  taille, nom).
+- **Fiches** : roi ou maire, capitale, date de fondation, trésor, statut, description, villes du royaume,
+  alliés et ennemis, habitants, point de téléportation… et les boutons pour **rejoindre**, **quitter**,
+  **se téléporter**, faire entrer sa ville dans un royaume. Chaque action demande une confirmation.
+- Le résultat de chaque action (et les messages de Towny) s'affiche en notification dans l'interface.
+
+Les boutons exécutent **les vraies commandes Towny au nom du joueur** : les permissions, les coûts et les
+règles de Towny s'appliquent donc normalement. Au premier démarrage du serveur, le mod crée
+`config/buildev-kingdoms.properties` :
+
+| Réglage | Par défaut | Rôle |
+| --- | --- | --- |
+| `enabled` | `true` | Active l'interface |
+| `provider` | `auto` | `auto` (Towny s'il est installé), `towny`, `demo` (royaumes fictifs pour tester sans Towny), `none` |
+| `command.*` | commandes Towny | Commande lancée pour chaque bouton (`{name}` = ville ou royaume visé), ex. `command.town_join=town join {name}` |
+
+> À vérifier sur ton serveur : les commandes par défaut sont celles de Towny (`town join`, `nation join`,
+> `invite accept`…). Si ta version de Towny ou tes alias diffèrent, adapte les lignes `command.*`.
+> Le mode `demo` permet de voir l'interface sans Towny (ses données sont dans `config/buildev-kingdoms-demo.json`).
 
 Pour recompiler le mod (Java 21) :
 
