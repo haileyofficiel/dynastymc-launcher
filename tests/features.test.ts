@@ -124,6 +124,20 @@ describe('écran de chargement personnalisé', () => {
     expect(withThemeSetting('')).toBe('earlyLoadingScreenTheme = "buildev"\n')
   })
 
+  it('garde les fins de ligne Windows (\\r\\n) intactes', () => {
+    const toml = '#Shows an early loading screen\r\nearlyWindowControl = true\r\n#Force a given theme-id to be used for the early loading screen\r\nearlyLoadingScreenTheme = ""\r\nmaxThreads = -1\r\n'
+    const out = withThemeSetting(toml)
+    expect(out).toBe(toml.replace('earlyLoadingScreenTheme = ""', 'earlyLoadingScreenTheme = "buildev"'))
+    expect(out.replace(/\r\n/g, '')).not.toMatch(/[\r\n]/)
+  })
+
+  it('répare un fichier abîmé (réglage collé au commentaire par un \\r isolé)', () => {
+    const broken = '#Force a given theme-id to be used for the early loading screen\rearlyLoadingScreenTheme = "buildev"\r\nmaxThreads = -1\r\n'
+    expect(withThemeSetting(broken)).toBe(
+      '#Force a given theme-id to be used for the early loading screen\r\nearlyLoadingScreenTheme = "buildev"\r\nmaxThreads = -1\r\n'
+    )
+  })
+
   it('ne garde que le logo Buildev Studios, centré sur fond noir', () => {
     const theme = buildTheme({ id: 'x', name: 'DynastyMC', manifestUrl: 'https://x', color: '#e8b64c' }, { studioLogo: true, serverIcon: true }) as any
     expect(theme.extends).toBe('builtin:default')

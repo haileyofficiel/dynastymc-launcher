@@ -50,9 +50,23 @@ export function buildTheme(_server: ServerEntry, files: { studioLogo: boolean; s
 
 /** Active le thème dans config/fml.toml sans toucher aux autres réglages de NeoForge. */
 export function withThemeSetting(toml: string): string {
-  const line = `earlyLoadingScreenTheme = "${THEME_ID}"`
-  if (/^\s*earlyLoadingScreenTheme\s*=.*$/m.test(toml)) return toml.replace(/^\s*earlyLoadingScreenTheme\s*=.*$/m, line)
-  return `${toml.replace(/\s*$/, '')}${toml.trim() ? '\n' : ''}${line}\n`
+  const setting = `earlyLoadingScreenTheme = "${THEME_ID}"`
+  // On garde les fins de ligne du fichier (\r\n sous Windows, \n ailleurs).
+  const eol = toml.includes('\r\n') ? '\r\n' : '\n'
+  // Découper aussi sur les \r isolés répare les fichiers abîmés par une ancienne version du launcher,
+  // où le réglage s'était retrouvé collé au commentaire précédent.
+  const lines = toml.split(/\r\n|\r|\n/)
+  if (lines.length && lines[lines.length - 1] === '') lines.pop()
+  let found = false
+  const out = lines.map((line) => {
+    if (/^[ \t]*earlyLoadingScreenTheme[ \t]*=/.test(line)) {
+      found = true
+      return setting
+    }
+    return line
+  })
+  if (!found) out.push(setting)
+  return out.join(eol) + eol
 }
 
 /** Logo Buildev Studios (blanc, fond transparent) livré avec le launcher. */
