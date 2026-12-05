@@ -47,9 +47,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           V: ${{ steps.version.outputs.version }}
         run: |
-          gh release view "v$V" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
-            || gh release create "v$V" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
-                 --title "Buildev Studios Launcher $V" --generate-notes
+          if gh release view "v$V" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # Brouillon d'une tentative précédente : il pointera vers le commit reconstruit.
+            gh release edit "v$V" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA"
+          else
+            gh release create "v$V" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
+              --title "Buildev Studios Launcher $V" --generate-notes
+          fi
 
   build:
     needs: prepare
