@@ -1,7 +1,7 @@
 {
   "name": "buildev-launcher",
   "productName": "Buildev Studios Launcher",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Launcher Minecraft de Buildev Studios",
   "main": "./out/main/index.js",
   "author": "Buildev Studios",
