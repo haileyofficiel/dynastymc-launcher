@@ -42,7 +42,7 @@ jobs:
           retention-days: 30
 
   # Installeur Windows de test, téléchargeable dans l'onglet « Actions » (rubrique « Artifacts »).
-  # Pour une version publique avec mise à jour automatique, utilise plutôt un tag (voir release.yml).
+  # Pour une version publique avec mise à jour automatique, change la version dans package.json (voir release.yml).
   windows-installer:
     needs: check
     runs-on: windows-latest
@@ -53,6 +53,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm test
       - run: npx electron-vite build
       - run: npx electron-builder --win --x64 --publish never
       - uses: actions/upload-artifact@v4

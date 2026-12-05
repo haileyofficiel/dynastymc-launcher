@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer, type Server } from 'node:http'
 import { createServer as createTcpServer } from 'node:net'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { downloadAll } from '../src/core/downloader'
 import { downloadFile } from '../src/core/http'
@@ -62,7 +62,7 @@ describe('sécurité des chemins', () => {
     expect(() => safeJoin('/jeu', '/etc/passwd')).toThrow()
     expect(() => safeJoin('/jeu', 'C:\\Windows\\evil.dll')).toThrow()
     expect(() => safeJoin('/jeu', '')).toThrow()
-    expect(safeJoin('/jeu', 'mods/a.jar')).toBe(join('/jeu', 'mods', 'a.jar'))
+    expect(safeJoin('/jeu', 'mods/a.jar')).toBe(resolve('/jeu', 'mods', 'a.jar'))
   })
 
   it('refuse un manifeste dont un fichier sort du dossier', async () => {

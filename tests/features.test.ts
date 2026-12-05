@@ -79,7 +79,8 @@ describe('Discord Rich Presence', () => {
 
   it('se présente puis envoie l’activité à Discord', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'buildev-discord-'))
-    const path = join(dir, 'discord-ipc-0')
+    // Discord écoute sur un « named pipe » sous Windows et sur une socket Unix ailleurs.
+    const path = process.platform === 'win32' ? `\\\\?\\pipe\\buildev-test-${process.pid}-${Date.now()}` : join(dir, 'discord-ipc-0')
     const received: { op: number; data: any }[] = []
     const server = createServer((sock) => {
       let buf: Buffer = Buffer.alloc(0)

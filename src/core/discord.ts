@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { connect, type Socket } from 'node:net'
-import { join } from 'node:path'
+import { posix } from 'node:path'
 
 /**
  * Discord Rich Presence : affiche « Joue à … » sur le profil Discord du joueur.
@@ -62,7 +62,7 @@ export function ipcPaths(platform = process.platform, env = process.env): string
     } else {
       const base = env.XDG_RUNTIME_DIR || env.TMPDIR || env.TMP || env.TEMP || '/tmp'
       for (const sub of ['', 'app/com.discordapp.Discord', 'snap.discord', '.flatpak/com.discordapp.Discord/xdg-run']) {
-        out.push(join(base, sub, `discord-ipc-${i}`))
+        out.push(posix.join(base, sub, `discord-ipc-${i}`))
       }
     }
   }
