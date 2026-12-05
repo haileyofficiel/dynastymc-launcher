@@ -44,4 +44,5 @@ publish:
   provider: github
   owner: haileyofficiel
   repo: dynastymc-launcher
-  releaseType: release
+  # Le workflow Release crée un brouillon, y ajoute les installeurs, puis le publie quand tout est prêt.
+  releaseType: draft

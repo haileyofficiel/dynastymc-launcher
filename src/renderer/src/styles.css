@@ -284,7 +284,27 @@ h4 {
   animation: slide 1.3s var(--ease-in-out) infinite;
 }
 
-.center-loader {
+.splash-bar.determinate div {
+  animation: none;
+  transform: none;
+  transition: width 0.3s var(--ease);
+}
+.splash-status {
+  margin-top: 16px;
+  min-height: 16px;
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 12px;
+  color: var(--muted);
+  animation: fade-in 0.4s both;
+}
+.splash-percent {
+  color: var(--text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
   height: 100%;
   min-height: 300px;
   display: grid;

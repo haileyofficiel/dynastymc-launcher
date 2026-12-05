@@ -1,19 +1,59 @@
 name: Release
 
-# Pour publier une version : mets à jour "version" dans package.json, puis
-#   git tag v0.2.0 && git push origin v0.2.0
-# Les installeurs sont construits et ajoutés à un brouillon de Release GitHub.
-# Publie la Release depuis GitHub : les launchers installés se mettront à jour tout seuls.
+# Publication automatique du launcher.
+#
+# Pour sortir une nouvelle version : change "version" dans package.json (ex. 0.2.0 → 0.3.0) et pousse sur main.
+# Ce workflow construit les installeurs, les publie dans une Release GitHub « v0.3.0 », et tous les launchers
+# installés se mettent à jour d'eux-mêmes à leur prochain démarrage.
+# Si la version existe déjà, il ne fait rien (les autres modifications ne déclenchent pas de publication).
 
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: ['package.json']
+  workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      publish: ${{ steps.version.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: version
+        name: Version à publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(node -p "require('./package.json').version")
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          if gh release view "v$V" --repo "$GITHUB_REPOSITORY" --json isDraft -q .isDraft 2>/dev/null | grep -qx false; then
+            echo "La version v$V est déjà publiée : rien à faire."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Brouillon de la Release
+        if: steps.version.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.version.outputs.version }}
+        run: |
+          gh release view "v$V" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "v$V" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
+                 --title "Buildev Studios Launcher $V" --generate-notes
+
   build:
+    needs: prepare
+    if: needs.prepare.outputs.publish == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -27,9 +67,28 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - name: Build et publication
+      - name: Construction et envoi des installeurs
         run: npx electron-vite build && npx electron-builder --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Sans certificat Apple, l'app macOS n'est pas signée (les joueurs devront faire clic droit → Ouvrir).
           CSC_IDENTITY_AUTO_DISCOVERY: false
+
+  publish:
+    needs: [prepare, build]
+    # Publie même si la version macOS échoue, du moment que l'installeur Windows est là.
+    if: always() && needs.prepare.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publication de la Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.prepare.outputs.version }}
+        run: |
+          ASSETS=$(gh release view "v$V" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name')
+          echo "$ASSETS"
+          if ! echo "$ASSETS" | grep -qx latest.yml; then
+            echo "::error::L'installeur Windows (latest.yml) manque : la Release reste en brouillon."
+            exit 1
+          fi
+          gh release edit "v$V" --repo "$GITHUB_REPOSITORY" --draft=false --latest

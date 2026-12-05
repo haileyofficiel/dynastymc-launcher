@@ -55,6 +55,7 @@ const api: LauncherApi = {
     apply: (preset) => ipcRenderer.invoke('performance:apply', preset)
   },
   updates: {
+    get: () => ipcRenderer.invoke('updates:get'),
     onState: (cb) => subscribe<UpdateState>('updates:state', cb),
     install: () => ipcRenderer.send('updates:install')
   }

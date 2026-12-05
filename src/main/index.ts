@@ -16,7 +16,7 @@ import { getServer, listServers, loadManifest } from './servers'
 import { getSkin, getStats } from './profile'
 import { getSettings, totalMemoryMb, updateSettings } from './settings'
 import { createTray, destroyTray, notify, updateTrayMenu } from './tray'
-import { initUpdater, installUpdate } from './updater'
+import { initUpdater, installUpdate, updateState } from './updater'
 
 // net.fetch passe par la pile réseau de Chromium : proxys système et certificats de l'OS sont respectés.
 setFetch((input, init) => net.fetch(input as string, init))
@@ -204,6 +204,7 @@ function registerIpc() {
     }
   })
 
+  ipcMain.handle('updates:get', () => updateState())
   ipcMain.on('updates:install', () => installUpdate())
 }
 

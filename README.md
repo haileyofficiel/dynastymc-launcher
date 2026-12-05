@@ -296,22 +296,24 @@ Le fichier produit est `mod/build/libs/buildev-<version>.jar`. La CI le construi
 
 ---
 
-## Publier le launcher
+## Publier le launcher (et le mettre à jour chez les joueurs)
 
-1. Mets à jour `version` dans `package.json`.
-2. Crée et pousse un tag :
+1. Change `version` dans `package.json` (par exemple `0.2.0` → `0.3.0`).
+2. Pousse la modification sur `main`.
 
-   ```bash
-   git tag v0.2.0
-   ```
+C'est tout : le workflow **Release** (onglet Actions) construit les installeurs Windows (`.exe`), macOS (`.dmg`)
+et Linux (`.AppImage`), puis publie une Release GitHub `v0.3.0`. Les autres modifications (modpack, actualités,
+serveurs…) ne déclenchent pas de publication. Il peut aussi être lancé à la main depuis l'onglet Actions
+(« Run workflow »). Si la Release existe déjà, il ne fait rien.
 
-   ```bash
-   git push origin v0.2.0
-   ```
+**Mise à jour automatique** : à chaque démarrage, l'écran de chargement du launcher vérifie la dernière Release
+GitHub. S'il existe une version plus récente, il la télécharge (progression affichée), l'installe sans assistant
+et redémarre tout seul sur la nouvelle version. Sans connexion, ou si GitHub ne répond pas en 10 secondes, le
+launcher démarre normalement. Si une version sort pendant qu'il est ouvert, elle se télécharge en arrière-plan :
+un bandeau propose de redémarrer, et elle s'installe de toute façon à la fermeture.
 
-3. GitHub Actions construit les installeurs Windows (`.exe`), macOS (`.dmg`) et Linux (`.AppImage`)
-   et les ajoute à une Release GitHub.
-4. Les launchers déjà installés se mettent à jour automatiquement.
+> Sur macOS, la mise à jour automatique exige une application signée (certificat Apple) : sans signature,
+> les joueurs Mac doivent télécharger la nouvelle version à la main. Windows et Linux ne sont pas concernés.
 
 Pour construire en local : `npm run dist:win`, `npm run dist:mac` ou `npm run dist:linux` (résultat dans `dist/`).
 

@@ -133,10 +133,17 @@ export interface AppInfo {
   links: Record<string, string>
 }
 
+/** Mise à jour du launcher lui-même. */
 export type UpdateState =
+  /** Pas de mise à jour (ou vérification terminée) : le launcher peut s'afficher. */
   | { status: 'none' }
-  | { status: 'available'; version: string }
-  | { status: 'downloading'; percent: number }
+  /** Démarrage : recherche d'une nouvelle version sur GitHub. */
+  | { status: 'checking' }
+  /** Démarrage : téléchargement de la nouvelle version. */
+  | { status: 'downloading'; version: string; percent: number }
+  /** Démarrage : installation, le launcher va redémarrer. */
+  | { status: 'installing'; version: string }
+  /** Version publiée pendant que le launcher était ouvert : prête à installer. */
   | { status: 'ready'; version: string }
 
 /** API exposée à l'interface par le script de preload (window.launcher). */
@@ -188,6 +195,7 @@ export interface LauncherApi {
     apply(preset: PerfPreset): Promise<Settings>
   }
   updates: {
+    get(): Promise<UpdateState>
     onState(cb: (s: UpdateState) => void): () => void
     install(): void
   }

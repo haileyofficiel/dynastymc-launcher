@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { AccountInfo, AppInfo } from '../../shared/ipc'
+import type { AccountInfo, AppInfo, UpdateState } from '../../shared/ipc'
 import Login from './components/Login'
 import Main from './components/Main'
 import Splash from './components/Splash'
@@ -14,6 +14,14 @@ export default function App() {
   const [account, setAccount] = useState<AccountInfo | null | undefined>(undefined)
   const [minElapsed, setMinElapsed] = useState(false)
   const [splash, setSplash] = useState<'visible' | 'leaving' | 'gone'>('visible')
+  const [update, setUpdate] = useState<UpdateState | null>(null)
+
+  // Mise à jour du launcher : l'écran de démarrage attend la vérification (et l'installation, s'il y en a une).
+  useEffect(() => {
+    const off = window.launcher.updates.onState(setUpdate)
+    window.launcher.updates.get().then((s) => setUpdate((current) => current ?? s))
+    return off
+  }, [])
 
   useEffect(() => {
     window.launcher.app.info().then(setInfo)
@@ -22,7 +30,8 @@ export default function App() {
     return () => clearTimeout(t)
   }, [])
 
-  const ready = Boolean(info) && account !== undefined
+  const updating = update === null || ['checking', 'downloading', 'installing'].includes(update.status)
+  const ready = Boolean(info) && account !== undefined && !updating
   // 1. Tout est prêt et l'animation a eu le temps de se jouer : on lance le fondu de sortie.
   useEffect(() => {
     if (ready && minElapsed && splash === 'visible') setSplash('leaving')
@@ -45,7 +54,7 @@ export default function App() {
           ) : (
             <Login info={info!} onLogin={setAccount} />
           ))}
-        {splash !== 'gone' && <Splash leaving={splash === 'leaving'} />}
+        {splash !== 'gone' && <Splash leaving={splash === 'leaving'} update={update} />}
       </div>
     </div>
   )
