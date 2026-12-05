@@ -33,6 +33,10 @@ mac:
       arch: [x64, arm64]
   category: public.app-category.games
   artifactName: BuildevStudios-${version}-${arch}.${ext}
+  # Sans certificat Apple : signature « ad-hoc ». Sans aucune signature, macOS (puces Apple) déclare
+  # l'application « endommagée ». Avec un certificat Developer ID, retire ces deux lignes.
+  identity: '-'
+  hardenedRuntime: false
 
 linux:
   target: [AppImage]

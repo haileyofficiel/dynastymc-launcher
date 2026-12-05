@@ -318,7 +318,17 @@ un bandeau propose de redémarrer, et elle s'installe de toute façon à la ferm
 Pour construire en local : `npm run dist:win`, `npm run dist:mac` ou `npm run dist:linux` (résultat dans `dist/`).
 
 **Signature du code** : sans certificat, Windows affiche un avertissement SmartScreen au premier lancement
-(« Informations complémentaires » → « Exécuter quand même ») et macOS demande un clic droit → « Ouvrir ».
+(« Informations complémentaires » → « Exécuter quand même »). Sous Windows 11 avec **Smart App Control**
+activé, une application non signée est bloquée sans possibilité de passer outre.
+
+Sur macOS, l'application est signée « ad-hoc » (sans certificat Apple). Au premier lancement, macOS indique
+qu'il ne peut pas vérifier l'application : ouvre **Réglages Système → Confidentialité et sécurité**, puis
+**« Ouvrir quand même »** en bas de la page (sur les anciennes versions de macOS : clic droit sur l'app → « Ouvrir »).
+Si macOS dit encore que l'application est « endommagée », cette commande dans le Terminal la débloque :
+
+```bash
+xattr -cr "/Applications/Buildev Studios Launcher.app"
+```
 
 ---
 
